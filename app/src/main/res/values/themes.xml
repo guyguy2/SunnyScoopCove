@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SunnyScoopCove" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cove_cream</item>
+    </style>
+
+    <style name="Theme.SunnyScoopCove.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/cove_sky</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SunnyScoopCove</item>
+    </style>
+
+    <color name="cove_cream">#FFF8EE</color>
+    <color name="cove_sky">#CFEFFF</color>
+</resources>

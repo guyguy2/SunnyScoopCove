@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sunny Scoop Cove</string>
+    <string name="hub_subtitle">Seaside Ice Cream Parlor</string>
+    <string name="hub_play_button">Play Orders</string>
+    <string name="hub_free_play_button">Free Play</string>
+    <string name="hub_shop_button">Shop</string>
+    <string name="hub_postcards_button">Postcards</string>
+    <string name="hub_settings_cd">Settings</string>
+    <string name="hub_shells_cd">%1$d seashells</string>
+    <string name="hub_music_on">Music on</string>
+    <string name="hub_music_off">Music off</string>
+    <string name="hub_sfx_on">Sound effects on</string>
+    <string name="hub_sfx_off">Sound effects off</string>
+    <string name="hub_haptics_on">Vibration on</string>
+    <string name="hub_haptics_off">Vibration off</string>
+
+    <string name="cd_back_home">Back to hub</string>
+    <string name="cd_undo">Undo last step</string>
+    <string name="cd_reset">Clear sundae</string>
+    <string name="cd_serve_bell">Serve sundae</string>
+    <string name="cd_celebrate">Celebrate creation</string>
+    <string name="cd_quick_drizzle">Quick drizzle</string>
+    <string name="cd_close">Close</string>
+
+    <string name="step_vessel">Cup</string>
+    <string name="step_scoops">Scoops</string>
+    <string name="step_drizzle">Syrup</string>
+    <string name="step_toppings">Extras</string>
+
+    <string name="free_play_badge">Free Play</string>
+    <string name="scoop_counter">%1$d / %2$d</string>
+    <string name="drizzle_hint">Swipe scoop or tap Drizzle</string>
+    <string name="quick_drizzle">Drizzle</string>
+    <string name="none_option">None</string>
+    <string name="serve_label">Serve</string>
+    <string name="celebrate_label">Ta-da!</string>
+
+    <string name="result_three_stars">Yay! Delicious!</string>
+    <string name="result_two_stars">Yummy Treat!</string>
+    <string name="result_one_star">Thanks, Friend!</string>
+    <string name="result_score">Score: %1$d / 100</string>
+    <string name="result_shells_earned">+%1$d shells</string>
+    <string name="result_perfect_bonus">Perfect! +%1$d</string>
+    <string name="result_streak_bonus">3-Star Streak! +%1$d</string>
+    <string name="result_new_postcard">New Postcard: %1$s!</string>
+    <string name="result_duplicate_bonus">Sticker Bonus! +%1$d</string>
+    <string name="result_next_customer">Next Friend</string>
+
+    <string name="shop_title">Cove Shop</string>
+    <string name="shop_tab_flavors">Flavors</string>
+    <string name="shop_tab_syrups">Syrups</string>
+    <string name="shop_tab_toppings">Toppings</string>
+    <string name="shop_tab_cups">Cups</string>
+    <string name="shop_tab_sprinkles">Sprinkles</string>
+    <string name="shop_tab_decor">Decor</string>
+    <string name="shop_buy_price">%1$d shells</string>
+    <string name="shop_owned">Owned</string>
+    <string name="shop_equipped">In Use</string>
+    <string name="shop_equip">Use</string>
+    <string name="shop_shown">Shown</string>
+    <string name="shop_hidden">Hidden</string>
+
+    <string name="postcards_title">Postcard Album</string>
+    <string name="postcards_count">%1$d / %2$d</string>
+    <string name="postcards_locked_hint">3 stars to stamp</string>
+    <string name="postcards_unlock_after">Visits after %1$d orders (%2$d/%1$d)</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_music">Music</string>
+    <string name="settings_sfx">Sound Effects</string>
+    <string name="settings_haptics">Gentle Vibration</string>
+    <string name="settings_orders_served">Orders served: %1$d</string>
+    <string name="settings_reset_button">Reset Progress</string>
+    <string name="settings_reset_confirm_title">Reset all progress?</string>
+    <string name="settings_reset_confirm_body">This clears seashells, unlocked items, and postcards on this device. Audio settings stay the same.</string>
+    <string name="settings_reset_confirm_yes">Reset</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_done">Done</string>
+</resources>

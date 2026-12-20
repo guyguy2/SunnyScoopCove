@@ -1,0 +1,760 @@
+package com.happypuppy.sunnyscoopcove.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.happypuppy.sunnyscoopcove.R
+import com.happypuppy.sunnyscoopcove.domain.Catalog
+import com.happypuppy.sunnyscoopcove.domain.CatalogItem
+import com.happypuppy.sunnyscoopcove.domain.ItemCategory
+import com.happypuppy.sunnyscoopcove.domain.SundaeBuild
+import com.happypuppy.sunnyscoopcove.ui.components.AnimalCustomerSprite
+import com.happypuppy.sunnyscoopcove.ui.components.OrderBubble
+import com.happypuppy.sunnyscoopcove.ui.components.OrderResultOverlay
+import com.happypuppy.sunnyscoopcove.ui.components.SeasideSceneCanvas
+import com.happypuppy.sunnyscoopcove.ui.components.SundaeCanvas
+import com.happypuppy.sunnyscoopcove.ui.components.drawableResForItem
+import com.happypuppy.sunnyscoopcove.ui.state.BuilderStep
+import com.happypuppy.sunnyscoopcove.ui.state.GameUiState
+import com.happypuppy.sunnyscoopcove.ui.state.PlayMode
+import com.happypuppy.sunnyscoopcove.ui.theme.CovePalette
+
+@Composable
+fun ParlorScreen(
+    uiState: GameUiState,
+    onBackHome: () -> Unit,
+    onSelectStep: (BuilderStep) -> Unit,
+    onSelectVessel: (String) -> Unit,
+    onAddScoop: (String) -> Unit,
+    onSelectSyrup: (String?) -> Unit,
+    onDrizzleDragDelta: (Float) -> Unit,
+    onQuickDrizzle: () -> Unit,
+    onToggleTopping: (String) -> Unit,
+    onSelectSprinkle: (String?) -> Unit,
+    onUndo: () -> Unit,
+    onReset: () -> Unit,
+    onServeOrCelebrate: () -> Unit,
+    onNextCustomer: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isOrders = uiState.mode == PlayMode.ORDERS
+    val order = uiState.currentOrder
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(CovePalette.CounterCream),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxSize()
+        ) {
+            // Upper animated seaside scene + customer + order bubble + sundae canvas
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.56f)
+            ) {
+                val sceneHeight = maxHeight
+                SeasideSceneCanvas(
+                    equippedAwningId = uiState.saveState.equippedAwningId,
+                    enabledDecorIds = uiState.saveState.enabledDecorIds,
+                    showCounter = true,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                // Top floating bar (Back + Seashells or Free Play badge)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val backCd = stringResource(R.string.cd_back_home)
+                    FilledTonalIconButton(
+                        onClick = onBackHome,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = backCd },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
+                            contentColor = CovePalette.WarmInk
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = null
+                        )
+                    }
+
+                    if (isOrders) {
+                        val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
+                        Surface(
+                            modifier = Modifier.semantics { contentDescription = shellsCd },
+                            shape = CircleShape,
+                            color = CovePalette.CounterCream.copy(alpha = 0.94f),
+                            shadowElevation = 3.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = CovePalette.ShellGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = uiState.saveState.seashells.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CovePalette.WarmInk
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
+                            shadowElevation = 3.dp
+                        ) {
+                            Text(
+                                text = stringResource(R.string.free_play_badge),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = CovePalette.WarmInk
+                            )
+                        }
+                    }
+                }
+
+                // Animal customer behind counter (Orders mode) + picture order bubble
+                if (isOrders && order != null) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 10.dp, bottom = sceneHeight * 0.22f),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AnimalCustomerSprite(
+                            postcardId = order.customerPostcardId,
+                            isHappy = uiState.isResultShowing,
+                            modifier = Modifier.size(136.dp)
+                        )
+                        OrderBubble(
+                            order = order,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                }
+
+                // Towering live Sundae Builder Canvas on the counter
+                SundaeCanvas(
+                    build = uiState.build,
+                    drizzleProgress = uiState.drizzleProgress,
+                    drizzleEnabled = uiState.step == BuilderStep.DRIZZLE,
+                    celebrationNonce = uiState.celebrationNonce,
+                    onDrizzleDragDelta = onDrizzleDragDelta,
+                    modifier = Modifier
+                        .align(if (isOrders) Alignment.BottomEnd else Alignment.BottomCenter)
+                        .padding(
+                            end = if (isOrders) 18.dp else 0.dp,
+                            bottom = 8.dp
+                        )
+                        .fillMaxWidth(if (isOrders) 0.48f else 0.72f)
+                        .height(250.dp)
+                )
+            }
+
+            // Middle step rail + action buttons
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = CovePalette.CounterCream,
+                shadowElevation = 4.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StepRail(
+                        activeStep = uiState.step,
+                        build = uiState.build,
+                        onSelectStep = onSelectStep
+                    )
+
+                    IngredientTray(
+                        uiState = uiState,
+                        onSelectVessel = onSelectVessel,
+                        onAddScoop = onAddScoop,
+                        onSelectSyrup = onSelectSyrup,
+                        onQuickDrizzle = onQuickDrizzle,
+                        onToggleTopping = onToggleTopping,
+                        onSelectSprinkle = onSelectSprinkle
+                    )
+
+                    // Bottom action bar: Undo, Clear, Serve / Celebrate
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val undoCd = stringResource(R.string.cd_undo)
+                        FilledTonalIconButton(
+                            onClick = onUndo,
+                            enabled = uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty(),
+                            modifier = Modifier
+                                .size(52.dp)
+                                .semantics { contentDescription = undoCd },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = CovePalette.Sand,
+                                contentColor = CovePalette.WarmInk
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null)
+                        }
+
+                        val resetCd = stringResource(R.string.cd_reset)
+                        FilledTonalIconButton(
+                            onClick = onReset,
+                            enabled = uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty(),
+                            modifier = Modifier
+                                .size(52.dp)
+                                .semantics { contentDescription = resetCd },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = CovePalette.SoftBerryContainer,
+                                contentColor = CovePalette.WarmInk
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Delete, contentDescription = null)
+                        }
+
+                        val serveCd = stringResource(
+                            if (isOrders) R.string.cd_serve_bell else R.string.cd_celebrate
+                        )
+                        Button(
+                            onClick = onServeOrCelebrate,
+                            enabled = uiState.canServeOrCelebrate,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(54.dp)
+                                .semantics { contentDescription = serveCd },
+                            shape = RoundedCornerShape(22.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isOrders) CovePalette.CoralBerry else CovePalette.MintSeafoam,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (isOrders) Icons.Rounded.Notifications else Icons.Rounded.Star,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(
+                                text = stringResource(
+                                    if (isOrders) R.string.serve_label else R.string.celebrate_label
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Order result modal overlay
+        val outcome = uiState.servedOutcome
+        if (outcome != null && order != null) {
+            OrderResultOverlay(
+                customerPostcardId = order.customerPostcardId,
+                outcome = outcome,
+                onNextCustomer = onNextCustomer
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepRail(
+    activeStep: BuilderStep,
+    build: SundaeBuild,
+    onSelectStep: (BuilderStep) -> Unit
+) {
+    val largeFont = LocalDensity.current.fontScale >= 1.35f
+    val rowModifier = if (largeFont) {
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Row(
+        modifier = rowModifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        val chipModifier = if (largeFont) Modifier.widthIn(min = 96.dp) else Modifier.weight(1f)
+        StepChip(
+            label = stringResource(R.string.step_vessel),
+            selected = activeStep == BuilderStep.VESSEL,
+            done = build.vesselId != null,
+            onClick = { onSelectStep(BuilderStep.VESSEL) },
+            modifier = chipModifier
+        )
+        StepChip(
+            label = stringResource(R.string.step_scoops),
+            selected = activeStep == BuilderStep.SCOOPS,
+            done = build.scoopFlavorIds.isNotEmpty(),
+            onClick = { onSelectStep(BuilderStep.SCOOPS) },
+            modifier = chipModifier
+        )
+        StepChip(
+            label = stringResource(R.string.step_drizzle),
+            selected = activeStep == BuilderStep.DRIZZLE,
+            done = build.syrupId != null,
+            onClick = { onSelectStep(BuilderStep.DRIZZLE) },
+            modifier = chipModifier
+        )
+        StepChip(
+            label = stringResource(R.string.step_toppings),
+            selected = activeStep == BuilderStep.TOPPINGS,
+            done = build.toppingIds.isNotEmpty() || build.sprinkleId != null,
+            onClick = { onSelectStep(BuilderStep.TOPPINGS) },
+            modifier = chipModifier
+        )
+    }
+}
+
+@Composable
+private fun StepChip(
+    label: String,
+    selected: Boolean,
+    done: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bg = if (selected) CovePalette.SoftBerryContainer else CovePalette.Sand.copy(alpha = 0.6f)
+    val border = if (selected) CovePalette.CoralBerry else Color.Transparent
+
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(2.dp, border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = bg
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (done && !selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = CovePalette.MintSeafoam,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.size(2.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = CovePalette.WarmInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun IngredientTray(
+    uiState: GameUiState,
+    onSelectVessel: (String) -> Unit,
+    onAddScoop: (String) -> Unit,
+    onSelectSyrup: (String?) -> Unit,
+    onQuickDrizzle: () -> Unit,
+    onToggleTopping: (String) -> Unit,
+    onSelectSprinkle: (String?) -> Unit
+) {
+    val save = uiState.saveState
+    val build = uiState.build
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(142.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        when (uiState.step) {
+            BuilderStep.VESSEL -> {
+                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.VESSEL)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(items, key = { it.id }) { item ->
+                        IngredientCard(
+                            item = item,
+                            selected = build.vesselId == item.id,
+                            onClick = { onSelectVessel(item.id) }
+                        )
+                    }
+                }
+            }
+            BuilderStep.SCOOPS -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.scoop_counter,
+                            build.scoopFlavorIds.size,
+                            SundaeBuild.MAX_SCOOPS
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = CovePalette.WarmInk.copy(alpha = 0.78f)
+                    )
+                }
+                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.FLAVOR)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(items, key = { it.id }) { item ->
+                        IngredientCard(
+                            item = item,
+                            selected = item.id in build.scoopFlavorIds,
+                            enabled = build.scoopFlavorIds.size < SundaeBuild.MAX_SCOOPS,
+                            onClick = { onAddScoop(item.id) }
+                        )
+                    }
+                }
+            }
+            BuilderStep.DRIZZLE -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.drizzle_hint),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = CovePalette.WarmInk.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    val qdCd = stringResource(R.string.cd_quick_drizzle)
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onQuickDrizzle)
+                            .semantics { contentDescription = qdCd },
+                        shape = RoundedCornerShape(12.dp),
+                        color = CovePalette.SoftMintContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.quick_drizzle),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = CovePalette.WarmInk
+                        )
+                    }
+                }
+                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.SYRUP)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "none_syrup") {
+                        NoneIngredientCard(
+                            selected = build.syrupId == null,
+                            onClick = { onSelectSyrup(null) }
+                        )
+                    }
+                    items(items, key = { it.id }) { item ->
+                        IngredientCard(
+                            item = item,
+                            selected = build.syrupId == item.id,
+                            onClick = { onSelectSyrup(item.id) }
+                        )
+                    }
+                }
+            }
+            BuilderStep.TOPPINGS -> {
+                val toppings = Catalog.unlockedItemsInCategory(save, ItemCategory.TOPPING)
+                val sprinkles = Catalog.unlockedItemsInCategory(save, ItemCategory.SPRINKLE)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(toppings, key = { it.id }) { item ->
+                        val isSelected = item.id in build.toppingIds
+                        IngredientCard(
+                            item = item,
+                            selected = isSelected,
+                            enabled = isSelected || build.toppingIds.size < SundaeBuild.MAX_TOPPINGS,
+                            onClick = { onToggleTopping(item.id) }
+                        )
+                    }
+                    items(sprinkles, key = { it.id }) { item ->
+                        IngredientCard(
+                            item = item,
+                            selected = build.sprinkleId == item.id,
+                            onClick = { onSelectSprinkle(item.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IngredientCard(
+    item: CatalogItem,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val swatchColor = Color(item.colorHex ?: 0xFFFFF6E5)
+    val shortName = friendlyShortName(item)
+
+    Surface(
+        modifier = Modifier
+            .size(width = 88.dp, height = 104.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .border(
+                width = if (selected) 3.dp else 1.5.dp,
+                color = if (selected) CovePalette.CoralBerry else CovePalette.CounterTrim,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = if (enabled) Color.White else CovePalette.Sand.copy(alpha = 0.5f)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            val spriteRes = drawableResForItem(item.id)
+            if (spriteRes != null) {
+                Box(
+                    modifier = Modifier.size(52.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = spriteRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(50.dp)
+                    )
+                    if (selected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(20.dp)
+                                .background(CovePalette.CoralBerry, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(swatchColor, CircleShape)
+                        .border(2.dp, CovePalette.WarmInk.copy(alpha = 0.25f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = if (swatchColor == Color(0xFFFFF6E5) || swatchColor == Color(0xFFFFFCF7)) {
+                                CovePalette.WarmInk
+                            } else {
+                                Color.White
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else if (item.category == ItemCategory.FLAVOR && enabled) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = CovePalette.WarmInk.copy(alpha = 0.35f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+            Text(
+                text = shortName,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = CovePalette.WarmInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoneIngredientCard(
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .size(width = 88.dp, height = 104.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .border(
+                width = if (selected) 3.dp else 1.5.dp,
+                color = if (selected) CovePalette.CoralBerry else CovePalette.CounterTrim,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(CovePalette.Sand.copy(alpha = 0.65f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = CovePalette.WarmInk.copy(alpha = 0.7f)
+                )
+            }
+            Text(
+                text = stringResource(R.string.none_option),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = CovePalette.WarmInk
+            )
+        }
+    }
+}
+
+private fun friendlyShortName(item: CatalogItem): String = when (item.id) {
+    "vessel_waffle_cone" -> "Cone"
+    "vessel_beach_cup" -> "Cup"
+    "vessel_seashell_bowl" -> "Shell"
+    "flavor_vanilla_pearl" -> "Vanilla"
+    "flavor_strawberry_wave" -> "Berry"
+    "flavor_mint_seafoam" -> "Mint"
+    "flavor_mango_sunshine" -> "Mango"
+    "flavor_blueberry_splash" -> "Blueberry"
+    "flavor_matcha_kelp" -> "Matcha"
+    "syrup_chocolate_drift" -> "Choco"
+    "syrup_berry_swirl" -> "Berry"
+    "syrup_caramel_sand" -> "Caramel"
+    "syrup_tropical_pineapple" -> "Pineapple"
+    "topping_cherry" -> "Cherry"
+    "topping_umbrella" -> "Umbrella"
+    "topping_wafer_roll" -> "Wafer"
+    "topping_gummy_starfish" -> "Starfish"
+    "topping_whipped_cloud" -> "Whip"
+    "topping_chocolate_shell" -> "Choco"
+    "sprinkle_rainbow_confetti" -> "Rainbow"
+    "sprinkle_pastel_stars" -> "Stars"
+    "sprinkle_shimmer_pearls" -> "Pearls"
+    else -> item.displayName.split(" ").firstOrNull() ?: item.displayName
+}

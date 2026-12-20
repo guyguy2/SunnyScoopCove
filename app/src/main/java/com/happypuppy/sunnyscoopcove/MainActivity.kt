@@ -1,0 +1,241 @@
+package com.happypuppy.sunnyscoopcove
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.happypuppy.sunnyscoopcove.audio.CoveAudioManager
+import com.happypuppy.sunnyscoopcove.audio.CoveSfx
+import com.happypuppy.sunnyscoopcove.data.DataStoreSaveRepository
+import com.happypuppy.sunnyscoopcove.domain.Catalog
+import com.happypuppy.sunnyscoopcove.ui.screens.HubScreen
+import com.happypuppy.sunnyscoopcove.ui.screens.ParlorScreen
+import com.happypuppy.sunnyscoopcove.ui.screens.PostcardsScreen
+import com.happypuppy.sunnyscoopcove.ui.screens.ShopScreen
+import com.happypuppy.sunnyscoopcove.ui.state.GameViewModel
+import com.happypuppy.sunnyscoopcove.ui.state.ScreenRoute
+import com.happypuppy.sunnyscoopcove.ui.theme.SunnyScoopCoveTheme
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    private val gameViewModel: GameViewModel by viewModels {
+        GameViewModel.Factory(DataStoreSaveRepository(applicationContext))
+    }
+    private lateinit var audioManager: CoveAudioManager
+    private var lastDrizzleSoundAtMs = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        audioManager = CoveAudioManager(applicationContext)
+        enableEdgeToEdge()
+        setContent {
+            SunnyScoopCoveTheme {
+                val uiState by gameViewModel.uiState.collectAsState()
+
+                LaunchedEffect(
+                    uiState.saveState.musicEnabled,
+                    uiState.saveState.sfxEnabled,
+                    uiState.saveState.hapticsEnabled
+                ) {
+                    audioManager.applySettings(
+                        music = uiState.saveState.musicEnabled,
+                        sfx = uiState.saveState.sfxEnabled,
+                        haptics = uiState.saveState.hapticsEnabled
+                    )
+                }
+
+                LaunchedEffect(uiState.servedOutcome) {
+                    val outcome = uiState.servedOutcome ?: return@LaunchedEffect
+                    delay(180)
+                    audioManager.play(
+                        CoveSfx.STAR_POP,
+                        rate = when (outcome.score.stars) {
+                            3 -> 1.05f
+                            2 -> 0.96f
+                            else -> 0.88f
+                        }
+                    )
+                    if (outcome.unlockedPostcardId != null) {
+                        delay(320)
+                        audioManager.play(CoveSfx.UNLOCK)
+                    }
+                }
+
+                Crossfade(targetState = uiState.screen, label = "screenRoute") { screen ->
+                    when (screen) {
+                        ScreenRoute.HUB -> HubScreen(
+                            uiState = uiState,
+                            onPlayOrders = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.startOrders()
+                            },
+                            onFreePlay = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.startFreePlay()
+                            },
+                            onOpenShop = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.openShop()
+                            },
+                            onOpenPostcards = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.openPostcards()
+                            },
+                            onOpenSettings = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.openSettings()
+                            },
+                            onCloseSettings = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.closeSettings()
+                            },
+                            onToggleMusic = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.toggleMusic()
+                            },
+                            onToggleSfx = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.toggleSfx()
+                            },
+                            onToggleHaptics = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.toggleHaptics()
+                            },
+                            onResetProgress = {
+                                audioManager.play(CoveSfx.UNDO, haptic = true)
+                                gameViewModel.resetProgress()
+                            }
+                        )
+                        ScreenRoute.PARLOR -> ParlorScreen(
+                            uiState = uiState,
+                            onBackHome = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.returnToHub()
+                            },
+                            onSelectStep = { step ->
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.selectStep(step)
+                            },
+                            onSelectVessel = { vesselId ->
+                                audioManager.play(CoveSfx.TAP, rate = 1.08f, haptic = true)
+                                gameViewModel.selectVessel(vesselId)
+                            },
+                            onAddScoop = { flavorId ->
+                                audioManager.play(CoveSfx.SCOOP, rate = 0.95f + uiState.build.scoopFlavorIds.size * 0.08f, haptic = true)
+                                gameViewModel.addScoop(flavorId)
+                            },
+                            onSelectSyrup = { syrupId ->
+                                audioManager.play(if (syrupId == null) CoveSfx.UNDO else CoveSfx.DRIZZLE, haptic = true)
+                                gameViewModel.selectSyrup(syrupId)
+                            },
+                            onDrizzleDragDelta = { delta ->
+                                val now = System.currentTimeMillis()
+                                if (now - lastDrizzleSoundAtMs > 260L) {
+                                    lastDrizzleSoundAtMs = now
+                                    audioManager.play(CoveSfx.DRIZZLE, rate = 1.08f)
+                                }
+                                gameViewModel.advanceDrizzle(delta)
+                            },
+                            onQuickDrizzle = {
+                                audioManager.play(CoveSfx.DRIZZLE, haptic = true)
+                                gameViewModel.quickDrizzle()
+                            },
+                            onToggleTopping = { toppingId ->
+                                audioManager.play(CoveSfx.TOPPING, haptic = true)
+                                gameViewModel.toggleTopping(toppingId)
+                            },
+                            onSelectSprinkle = { sprinkleId ->
+                                audioManager.play(if (sprinkleId == null) CoveSfx.UNDO else CoveSfx.SPRINKLE, haptic = true)
+                                gameViewModel.selectSprinkle(sprinkleId)
+                            },
+                            onUndo = {
+                                audioManager.play(CoveSfx.UNDO, haptic = true)
+                                gameViewModel.undoLast()
+                            },
+                            onReset = {
+                                audioManager.play(CoveSfx.UNDO, rate = 0.85f, haptic = true)
+                                gameViewModel.resetBuild()
+                            },
+                            onServeOrCelebrate = {
+                                audioManager.play(CoveSfx.SERVE_BELL, haptic = true)
+                                gameViewModel.serveOrCelebrate()
+                            },
+                            onNextCustomer = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.nextCustomer()
+                            }
+                        )
+                        ScreenRoute.SHOP -> ShopScreen(
+                            uiState = uiState,
+                            onBackHome = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.returnToHub()
+                            },
+                            onSelectTab = { tab ->
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.selectShopTab(tab)
+                            },
+                            onBuyItem = { itemId ->
+                                val itemCost = Catalog.itemsById[itemId]?.shellCost
+                                val willUnlock = itemCost != null &&
+                                    uiState.saveState.seashells >= itemCost &&
+                                    itemId !in uiState.saveState.unlockedItemIds
+                                gameViewModel.buyItem(itemId)
+                                if (willUnlock) {
+                                    audioManager.play(CoveSfx.UNLOCK, haptic = true)
+                                } else {
+                                    audioManager.play(CoveSfx.UNDO, rate = 0.82f)
+                                }
+                            },
+                            onEquipAwning = { awningId ->
+                                audioManager.play(CoveSfx.TOPPING, haptic = true)
+                                gameViewModel.equipAwning(awningId)
+                            },
+                            onToggleDecor = { decorId ->
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.toggleDecor(decorId)
+                            }
+                        )
+                        ScreenRoute.POSTCARDS -> PostcardsScreen(
+                            uiState = uiState,
+                            onBackHome = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.returnToHub()
+                            },
+                            onSelectPostcard = { postcardId ->
+                                audioManager.play(CoveSfx.STAR_POP, rate = 1.1f)
+                                gameViewModel.openPostcardDetail(postcardId)
+                            },
+                            onDismissDetail = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.closePostcardDetail()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        audioManager.onResume()
+    }
+
+    override fun onPause() {
+        audioManager.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        audioManager.release()
+        super.onDestroy()
+    }
+}

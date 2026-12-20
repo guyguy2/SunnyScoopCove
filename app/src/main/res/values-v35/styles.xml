@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 35+ enforces edge-to-edge with transparent system bars; omit deprecated statusBarColor / navigationBarColor. -->
+    <style name="Theme.SunnyScoopCove" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cove_cream</item>
+        <item name="android:colorBackground">@color/cove_cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

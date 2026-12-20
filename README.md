@@ -32,7 +32,7 @@ All progress stays on your device via Jetpack DataStore. No accounts, no analyti
 
 ## Building & Testing
 
-Requires JDK 17+ locally (CI runs on Temurin JDK 21).
+Requires JDK 17+ locally (local-only CI/CD via `/Users/guy/dev/android/cicd`).
 
 ```bash
 # Run unit tests, lint, and assemble debug APK

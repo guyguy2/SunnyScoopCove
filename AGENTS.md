@@ -1,68 +1,24 @@
-# AGENTS.md
+# Sunny Scoop Cove - AGENTS.md
 
-This file provides guidance to AI coding agents when working with code in this repository.
+Repo-specific contract for **Sunny Scoop Cove**. Workspace rules in [../AGENTS.md](../AGENTS.md) (`games/AGENTS.md`) also apply.
 
-## Project
+## Identity
+- **Package ID:** `com.happypuppy.sunnyscoopcove` (`:app`, not yet in `cicd/apps.json`)
+- **Stack:** Kotlin, Jetpack Compose + Material 3, DataStore Preferences, Kotlinx Serialization, `SoundPool` + `MediaPlayer` + `VibratorManager`; `minSdk = 31` (API 31 `VibratorManager`), `compileSdk = 37.1`, `targetSdk = 36`, JVM 11; `portrait`
+- **Privacy:** 100% offline, zero ads, zero IAP, zero accounts, zero `INTERNET` permission (Play Families safe)
 
-Sunny Scoop Cove is a single-module Android game (`:app`, package `com.happypuppy.sunnyscoopcove`) where players run a cozy seaside ice cream and sundae parlor for beach animal friends (capybaras, penguins, sea otters, sea turtles). Stack: Kotlin, Jetpack Compose + Material 3, pure-Kotlin domain layer, DataStore Preferences, Kotlinx Serialization, `SoundPool` + `MediaPlayer`, zero network layer (`INTERNET` permission omitted). `minSdk 31`, `compileSdk 37.1`, `targetSdk 36`, JVM 11. Source root: `app/src/main/java/com/happypuppy/sunnyscoopcove`.
+## Architecture & Invariants
+- `domain/` (`OrderSpec`, `SundaeBuild`, `OrderGenerator`, `SundaeScorer`, `ProgressionRules`, `SaveState`, `SaveCodec`) MUST stay pure Kotlin with zero `android.*` or `androidx.*` imports.
+- `data/` (`SaveRepository` + `InMemorySaveRepository`), `audio/` (`CoveAudioManager`), `ui/` (soft pastel storybook M3 theme, `#4A3746` ink contrast, `2.0x` font scale, reduced motion, `res/values/strings.xml`).
+- Assets: alpha-cut `res/drawable-nodpi/*.webp` sprites and peak-normalized `res/raw/*.wav` audio (`-0.7 dB` SFX, `-6.0 dB` BGM); `res/values-v35/styles.xml` handles API 35+ edge-to-edge.
+- Default `versionCode = 1`, `versionName = "1.0.0"` (override via `-PversionCode` / `-PversionName` or env vars). Release enables R8, resource shrinking, `SYMBOL_TABLE`, and stays unsigned without `keystore.properties`.
 
-## Commands
+## Build & Verify
+See [README.md](README.md). Target `Pixel_10` explicitly with `-s emulator-5564` (never bare `adb` or physical phones).
 
-```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug                            # local CI verification
-./gradlew testDebugUnitTest                                                    # JVM unit tests only (no device needed)
-./gradlew testDebugUnitTest --tests "com.happypuppy.sunnyscoopcove.<Test>"     # single test class
-./gradlew assembleRelease                                                      # R8-minified APK (signed if keystore configured)
-./gradlew lintRelease bundleRelease -PversionCode=N -PversionName=X.Y.Z        # release AAB (needs signing config)
-```
+## Known Gaps
+- No Compose `app/src/androidTest/` tests yet; no GitHub remote, keystore, or Google Play onboarding yet (local `docs/` placeholder only).
+- Stand decor props are vector overlays (optional future upgrade to WebP sprites + rounded font).
 
-Instrumented tests (`app/src/androidTest`) run on an emulator only, never on a personal device. Never run bare `connectedDebugAndroidTest`, `connectedAndroidTest`, or bare `adb`; always target an explicit emulator serial (`emulator-5564` default for `games/`):
-
-```bash
-./gradlew assembleDebug assembleDebugAndroidTest
-adb -s emulator-5564 install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5564 install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s emulator-5564 shell am instrument -w -r com.happypuppy.sunnyscoopcove.test/androidx.test.runner.AndroidJUnitRunner
-```
-
-When multiple agents or sessions share the `Pixel_10` AVD, start each instance with `-read-only` on its own port.
-
-## Agent Workflow & Tooling
-
-- Follow workspace `/Users/guy/dev/android/AGENTS.md` and `/Users/guy/dev/android/games/AGENTS.md`.
-- Always use `android` CLI and `Pixel_10` (`-s emulator-5564`) when verifying UI or release builds.
-- Prefer local CI/CD via `/Users/guy/dev/android/cicd` over GitHub Actions.
-- Log recurring problems in `/Users/guy/dev/android/RECURRING_PROBLEMS.md` (Rule of 3-5).
-
-## Android & UX Best Practices
-
-- Keep domain logic (`domain/`) 100% pure Kotlin with zero `android.*` or `androidx.*` imports.
-- 100% offline, zero ads, zero IAP, zero accounts, zero `INTERNET` permission (Play Families safe).
-- Prefer clear, recognizable icons over text labels in buttons, toolbars, and compact controls (always pair with localized `contentDescription` and `>= 48.dp` touch targets).
-- Support `2.0x` font scale, high WCAG contrast (`#4A3746` ink on pastel/cream surfaces), and reduced-motion accessibility.
-- Keep user-visible strings in `res/values/strings.xml` using XML entities.
-- Portrait-locked on phones; center layout with max width on tablets/foldables.
-- Keep `res/drawable-nodpi/*.webp` sprites alpha-cut cleanly (see `/Users/guy/dev/android/games/common_ui/ASSET_PIPELINE.md`) and `res/raw/*.wav` audio peak-normalized (`-0.7 dB` SFX, `-6.0 dB` BGM).
-
-## Architecture
-
-- **Domain (`domain/`):** Immutable catalog definitions, `OrderSpec`, `SundaeBuild`, `OrderGenerator`, `SundaeScorer`, `ProgressionRules`, `SaveState`, `SaveCodec`.
-- **Data (`data/`):** `SaveRepository` (`DataStoreSaveRepository` + `InMemorySaveRepository` test fake).
-- **Audio (`audio/`):** `CoveAudioManager` (`SoundPool` SFX, looping `MediaPlayer` BGM, `VibratorManager` haptics, lifecycle pause/resume).
-- **UI (`ui/`):** Soft pastel storybook Material 3 theme, `GameViewModel`, `HubScreen`, `ParlorScreen`, `ShopScreen`, `PostcardsScreen`, plus reusable `SundaeCanvas`, `AnimalCustomerSprite`, `SeasideSceneCanvas`, `OrderBubble`, and `OrderResultOverlay`.
-
-## Testing
-
-- **JVM unit tests (`app/src/test`):** `CatalogTest`, `SundaeScorerTest`, `OrderGeneratorTest`, `ProgressionRulesTest`, `SaveCodecTest`, `SundaeBuildTest`, `GameViewModelTest`.
-
-## Build, versioning and release
-
-- `versionCode`/`versionName` default to `1` / `1.0` in `app/build.gradle.kts` and are overridden by `-PversionCode`/`-PversionName` or `VERSION_CODE`/`VERSION_NAME` env vars. Always use clean semantic `versionName`.
-- Release builds enable R8, resource shrinking, `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and fail if `targetSdk < 36`.
-- Local signing reads `keystore.properties` (git-ignored) or `ANDROID_KEYSTORE_*` env vars; never commit secrets.
-
-## Known gaps
-
-- Stand decor props (string lights, surfboard sign, palm garland) are currently crisp vector overlays; optional future pass can upgrade them to illustrated WebP sprites alongside a bundled rounded font (e.g., Nunito/Fredoka).
-- No Compose instrumented UI tests in `app/src/androidTest/` yet.
-- Not yet registered in `/Users/guy/dev/android/cicd/apps.json` or onboarded to Google Play (needs release keystore, store icon/banner, and Play Console onboarding when ready to ship).
+## Agent Execution
+Follow [../AGENTS.md](../AGENTS.md) (`games/AGENTS.md`) Section 6 for subagents, Rex panes, one-at-a-time prompting, and UI icon-over-text rules.

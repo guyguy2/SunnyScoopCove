@@ -97,6 +97,10 @@ object ProgressionRules {
         return state.copy(enabledDecorIds = nextDecor)
     }
 
+    fun recordTimedOutOrder(state: SaveState): SaveState =
+        if (state.currentThreeStarStreak == 0) state
+        else state.copy(currentThreeStarStreak = 0)
+
     fun resetProgress(state: SaveState, keepSettings: Boolean = true): SaveState =
         if (keepSettings) {
             SaveState(

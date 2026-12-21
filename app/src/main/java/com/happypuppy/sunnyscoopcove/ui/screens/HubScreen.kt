@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -33,14 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,15 +57,9 @@ fun HubScreen(
     onOpenShop: () -> Unit,
     onOpenPostcards: () -> Unit,
     onOpenSettings: () -> Unit,
-    onCloseSettings: () -> Unit,
-    onToggleMusic: () -> Unit,
-    onToggleSfx: () -> Unit,
-    onToggleHaptics: () -> Unit,
-    onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
-    var confirmReset by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         SeasideSceneCanvas(
@@ -353,119 +340,5 @@ fun HubScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
-    }
-
-    if (uiState.isSettingsOpen) {
-        AlertDialog(
-            onDismissRequest = onCloseSettings,
-            containerColor = CovePalette.CounterCream,
-            title = {
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    color = CovePalette.WarmInk,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingToggleRow(
-                        label = stringResource(R.string.settings_music),
-                        checked = uiState.saveState.musicEnabled,
-                        onCheckedChange = { onToggleMusic() }
-                    )
-                    SettingToggleRow(
-                        label = stringResource(R.string.settings_sfx),
-                        checked = uiState.saveState.sfxEnabled,
-                        onCheckedChange = { onToggleSfx() }
-                    )
-                    SettingToggleRow(
-                        label = stringResource(R.string.settings_haptics),
-                        checked = uiState.saveState.hapticsEnabled,
-                        onCheckedChange = { onToggleHaptics() }
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_orders_served, uiState.saveState.totalOrdersServed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = CovePalette.WarmInk.copy(alpha = 0.72f)
-                    )
-                    TextButton(
-                        onClick = { confirmReset = true }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_reset_button),
-                            color = CovePalette.CoralBerry,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onCloseSettings) {
-                    Text(stringResource(R.string.settings_done), color = CovePalette.WarmInk)
-                }
-            }
-        )
-    }
-
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            containerColor = CovePalette.CounterCream,
-            title = {
-                Text(
-                    text = stringResource(R.string.settings_reset_confirm_title),
-                    color = CovePalette.WarmInk,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.settings_reset_confirm_body),
-                    color = CovePalette.WarmInk
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmReset = false }) {
-                    Text(stringResource(R.string.settings_cancel), color = CovePalette.WarmInk)
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        confirmReset = false
-                        onResetProgress()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CovePalette.CoralBerry,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(stringResource(R.string.settings_reset_confirm_yes))
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun SettingToggleRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = CovePalette.WarmInk
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }

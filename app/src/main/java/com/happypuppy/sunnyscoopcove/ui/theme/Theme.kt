@@ -17,11 +17,16 @@ object CovePalette {
     val CounterCream = Color(0xFFFFF8EE)
     val CounterTrim = Color(0xFFE8C9A3)
     val CoralBerry = Color(0xFFFF7B89)
+    val CoralBerryText = Color(0xFFB82E42)
     val MintSeafoam = Color(0xFF58C4B0)
+    val SeafoamText = Color(0xFF1E6F61)
     val ShellGold = Color(0xFFFFB84D)
+    val GoldText = Color(0xFF8F5A00)
+    val TimerUrgent = Color(0xFFC43E52)
     val WarmInk = Color(0xFF4A3746)
     val SoftBerryContainer = Color(0xFFFFE4E8)
     val SoftMintContainer = Color(0xFFDDF5F0)
+    val SurfaceCard = Color(0xFFFFFFFF)
 }
 
 private val SunnyScoopColorScheme = lightColorScheme(
@@ -41,7 +46,15 @@ private val SunnyScoopColorScheme = lightColorScheme(
     onSurface = CovePalette.WarmInk,
     surfaceVariant = CovePalette.Sand,
     onSurfaceVariant = CovePalette.WarmInk,
-    outline = CovePalette.CounterTrim
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = CovePalette.CounterCream,
+    surfaceContainerHigh = CovePalette.Sand,
+    surfaceContainerHighest = CovePalette.SoftBerryContainer,
+    outline = CovePalette.CounterTrim,
+    outlineVariant = CovePalette.CounterTrim.copy(alpha = 0.7f),
+    error = CovePalette.CoralBerryText,
+    onError = Color.White
 )
 
 private val SunnyScoopShapes = Shapes(

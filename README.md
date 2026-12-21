@@ -9,8 +9,9 @@ Fully free, offline-first, no ads, no accounts, no in-app purchases, and no inte
 ## Features
 
 - **4-Step Tactile Sundae Builder**: Pick a vessel (waffle cone, striped beach cup, or giant seashell bowl), stack 1 to 3 scoops, swipe to drizzle syrup (or tap Quick Drizzle), and decorate with toppings and sprinkles.
-- **Cozy Picture Orders**: No stressful timers and no fail states. Picture-first order bubbles show real vessel, scoop, syrup droplet, topping, and sprinkle clues.
-- **Free Play Mode**: Create wild sundaes anytime with no order constraints and a sparkle celebrate button.
+- **Timed Picture Orders**: Picture-first order bubbles show real vessel, scoop, syrup droplet, topping, and sprinkle clues while a level timer gets shorter each order (45s at Level 1, shrinking by 2s per level down to 12s) to keep the rush exciting.
+- **Free Play Mode**: Create wild sundaes anytime with no timer, no order constraints, and a sparkle celebrate button.
+- **Settings & About Us**: Grouped Material 3 Settings screen (accessible from the hub and parlor, pausing the timer during gameplay) with audio/haptics toggles, progress summary, Reset Progress confirmation, Rate Us, and a dedicated About Us screen.
 - **Cove Shop & Postcard Album**: Spend earned seashells on flavors, syrups, toppings, cups, sprinkles, awnings, and stand decor (previewed live behind the counter), and stamp all 8 Polaroid animal postcards.
 - **Storybook Art & Cozy Audio**: Hand-painted gouache/watercolor backdrop, 8 animal customer variants, 3 vessels, 6 toppings, peak-normalized `.wav` SFX, gentle looping ukulele/marimba beach music, and optional soft haptics.
 - **Play Families Friendly**: 100% offline with zero ads, zero IAP, zero tracking, and zero network permissions.
@@ -55,10 +56,10 @@ app/src/main/java/com/happypuppy/sunnyscoopcove/
 |-- MainActivity.kt      # Edge-to-edge host, lifecycle audio sync, screen Crossfade
 |-- audio/               # CoveAudioManager (SoundPool, looping BGM, soft haptics)
 |-- data/                # SaveRepository (DataStore Preferences + InMemory fake)
-|-- domain/              # Pure Kotlin catalog, models, scoring, order generator, progression, SaveCodec
+|-- domain/              # Pure Kotlin catalog, models, scoring, timer rules, order generator, progression, SaveCodec
 `-- ui/
-    |-- components/      # SeasideSceneCanvas, AnimalCustomerSprite, SundaeCanvas, OrderBubble, OrderResultOverlay
-    |-- screens/         # HubScreen, ParlorScreen, ShopScreen, PostcardsScreen
+    |-- components/      # SeasideSceneCanvas, AnimalCustomerSprite, SundaeCanvas, OrderBubble, OrderTimerBadge, OrderResultOverlay, TimeUpOverlay
+    |-- screens/         # HubScreen, ParlorScreen, ShopScreen, PostcardsScreen, SettingsScreen, AboutScreen, PlayStoreLauncher, AppVersionInfo
     |-- state/           # GameUiState, GameViewModel
     `-- theme/           # Soft pastel storybook Material 3 theme
 ```

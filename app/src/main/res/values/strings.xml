@@ -67,14 +67,51 @@
     <string name="postcards_unlock_after">Visits after %1$d orders (%2$d/%1$d)</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_section_audio">Audio &amp; Feedback</string>
+    <string name="settings_section_progress">Game Progress</string>
+    <string name="settings_section_support">Support &amp; About</string>
     <string name="settings_music">Music</string>
+    <string name="settings_music_subtitle">Play cozy beach music</string>
     <string name="settings_sfx">Sound Effects</string>
+    <string name="settings_sfx_subtitle">Scoops, syrups, and serving bell</string>
     <string name="settings_haptics">Gentle Vibration</string>
+    <string name="settings_haptics_subtitle">Soft taps while building sundaes</string>
     <string name="settings_orders_served">Orders served: %1$d</string>
+    <string name="settings_level_timer">Level %1$d &#183; %2$s per order</string>
     <string name="settings_reset_button">Reset Progress</string>
+    <string name="settings_reset_subtitle">Clear seashells, unlocks, and postcards</string>
     <string name="settings_reset_confirm_title">Reset all progress?</string>
     <string name="settings_reset_confirm_body">This clears seashells, unlocked items, and postcards on this device. Audio settings stay the same.</string>
     <string name="settings_reset_confirm_yes">Reset</string>
+    <string name="settings_rate_us">Rate Us</string>
+    <string name="settings_rate_us_subtitle">Share a review on Google Play</string>
+    <string name="settings_rate_unavailable">Google Play or a browser is not available on this device.</string>
+    <string name="settings_about_us">About Us</string>
+    <string name="settings_about_us_subtitle">Version %1$s</string>
     <string name="settings_cancel">Cancel</string>
-    <string name="settings_done">Done</string>
+    <string name="cd_back">Back</string>
+
+    <string name="about_title">About Us</string>
+    <string name="about_version_pill">Version %1$s</string>
+    <string name="about_tagline">Cozy seaside ice cream &amp; sundae parlor</string>
+    <string name="about_privacy_pill">Offline-first &#183; No ads &#183; Families safe</string>
+    <string name="about_story_title">Made for Sunny Days</string>
+    <string name="about_story_body">Serve tropical treats to capybaras, penguins, sea otters, and sea turtles. Sunny Scoop Cove runs 100% offline with zero ads, zero accounts, and zero in-app purchases. All progress stays right on your device.</string>
+    <string name="about_publisher">HappyPuppyApps</string>
+    <string name="about_copyright">&#169; 2026 HappyPuppyApps</string>
+
+    <string name="timer_level_label">Lv %1$d</string>
+    <plurals name="timer_cd">
+        <item quantity="one">Level %1$d, %2$d second left</item>
+        <item quantity="other">Level %1$d, %2$d seconds left</item>
+    </plurals>
+    <plurals name="timer_low_cd">
+        <item quantity="one">Hurry! Level %1$d, %2$d second left</item>
+        <item quantity="other">Hurry! Level %1$d, %2$d seconds left</item>
+    </plurals>
+    <string name="time_up_title">Time&#8217;s Up!</string>
+    <string name="time_up_level">Level %1$d</string>
+    <string name="time_up_body">Your friend wandered back to the beach. Try again before the clock runs out!</string>
+    <string name="time_up_retry">Try Again</string>
+    <string name="time_up_home">Back to Hub</string>
 </resources>

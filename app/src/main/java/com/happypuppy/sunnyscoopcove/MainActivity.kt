@@ -2,6 +2,7 @@ package com.happypuppy.sunnyscoopcove
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -9,15 +10,23 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.happypuppy.sunnyscoopcove.audio.CoveAudioManager
 import com.happypuppy.sunnyscoopcove.audio.CoveSfx
 import com.happypuppy.sunnyscoopcove.data.DataStoreSaveRepository
 import com.happypuppy.sunnyscoopcove.domain.Catalog
+import com.happypuppy.sunnyscoopcove.ui.screens.AboutScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.HubScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.ParlorScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.PostcardsScreen
+import com.happypuppy.sunnyscoopcove.ui.screens.SettingsScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.ShopScreen
+import com.happypuppy.sunnyscoopcove.ui.screens.launchExternalUri
+import com.happypuppy.sunnyscoopcove.ui.screens.openPlayStore
 import com.happypuppy.sunnyscoopcove.ui.state.GameViewModel
 import com.happypuppy.sunnyscoopcove.ui.state.ScreenRoute
 import com.happypuppy.sunnyscoopcove.ui.theme.SunnyScoopCoveTheme
@@ -38,6 +47,49 @@ class MainActivity : ComponentActivity() {
         setContent {
             SunnyScoopCoveTheme {
                 val uiState by gameViewModel.uiState.collectAsState()
+                val rateUnavailableText = stringResource(R.string.settings_rate_unavailable)
+                var rateUnavailableMessage by remember { mutableStateOf<String?>(null) }
+
+                val handleRateUs: () -> Unit = {
+                    audioManager.play(CoveSfx.TAP)
+                    rateUnavailableMessage = null
+                    openPlayStore(
+                        packageName = packageName,
+                        launchUri = { uri -> launchExternalUri(this@MainActivity, uri) },
+                        onUnavailable = { rateUnavailableMessage = rateUnavailableText }
+                    )
+                }
+
+                BackHandler(enabled = uiState.screen != ScreenRoute.HUB) {
+                    audioManager.play(CoveSfx.TAP)
+                    when (uiState.screen) {
+                        ScreenRoute.ABOUT -> {
+                            rateUnavailableMessage = null
+                            gameViewModel.closeAbout()
+                        }
+                        ScreenRoute.SETTINGS -> {
+                            rateUnavailableMessage = null
+                            gameViewModel.closeSettings()
+                        }
+                        ScreenRoute.PARLOR,
+                        ScreenRoute.SHOP,
+                        ScreenRoute.POSTCARDS -> gameViewModel.returnToHub()
+                        ScreenRoute.HUB -> Unit
+                    }
+                }
+
+                LaunchedEffect(uiState.isTimerActive) {
+                    while (uiState.isTimerActive) {
+                        delay(1000L)
+                        gameViewModel.tickOrderTimer()
+                    }
+                }
+
+                LaunchedEffect(uiState.isOrderTimedOut) {
+                    if (uiState.isOrderTimedOut) {
+                        audioManager.play(CoveSfx.UNDO, rate = 0.72f, haptic = true)
+                    }
+                }
 
                 LaunchedEffect(
                     uiState.saveState.musicEnabled,
@@ -90,27 +142,8 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenSettings = {
                                 audioManager.play(CoveSfx.TAP)
+                                rateUnavailableMessage = null
                                 gameViewModel.openSettings()
-                            },
-                            onCloseSettings = {
-                                audioManager.play(CoveSfx.TAP)
-                                gameViewModel.closeSettings()
-                            },
-                            onToggleMusic = {
-                                audioManager.play(CoveSfx.TAP)
-                                gameViewModel.toggleMusic()
-                            },
-                            onToggleSfx = {
-                                audioManager.play(CoveSfx.TAP)
-                                gameViewModel.toggleSfx()
-                            },
-                            onToggleHaptics = {
-                                audioManager.play(CoveSfx.TAP, haptic = true)
-                                gameViewModel.toggleHaptics()
-                            },
-                            onResetProgress = {
-                                audioManager.play(CoveSfx.UNDO, haptic = true)
-                                gameViewModel.resetProgress()
                             }
                         )
                         ScreenRoute.PARLOR -> ParlorScreen(
@@ -118,6 +151,11 @@ class MainActivity : ComponentActivity() {
                             onBackHome = {
                                 audioManager.play(CoveSfx.TAP)
                                 gameViewModel.returnToHub()
+                            },
+                            onOpenSettings = {
+                                audioManager.play(CoveSfx.TAP)
+                                rateUnavailableMessage = null
+                                gameViewModel.openSettings()
                             },
                             onSelectStep = { step ->
                                 audioManager.play(CoveSfx.TAP)
@@ -170,6 +208,10 @@ class MainActivity : ComponentActivity() {
                             onNextCustomer = {
                                 audioManager.play(CoveSfx.TAP, haptic = true)
                                 gameViewModel.nextCustomer()
+                            },
+                            onRetryTimedOutOrder = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.retryTimedOutOrder()
                             }
                         )
                         ScreenRoute.SHOP -> ShopScreen(
@@ -218,6 +260,46 @@ class MainActivity : ComponentActivity() {
                                 gameViewModel.closePostcardDetail()
                             }
                         )
+                        ScreenRoute.SETTINGS -> SettingsScreen(
+                            uiState = uiState,
+                            onNavigateBack = {
+                                audioManager.play(CoveSfx.TAP)
+                                rateUnavailableMessage = null
+                                gameViewModel.closeSettings()
+                            },
+                            onToggleMusic = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.toggleMusic()
+                            },
+                            onToggleSfx = {
+                                audioManager.play(CoveSfx.TAP)
+                                gameViewModel.toggleSfx()
+                            },
+                            onToggleHaptics = {
+                                audioManager.play(CoveSfx.TAP, haptic = true)
+                                gameViewModel.toggleHaptics()
+                            },
+                            onResetProgress = {
+                                audioManager.play(CoveSfx.UNDO, haptic = true)
+                                gameViewModel.resetProgress()
+                            },
+                            onOpenAbout = {
+                                audioManager.play(CoveSfx.TAP)
+                                rateUnavailableMessage = null
+                                gameViewModel.openAbout()
+                            },
+                            onRateUs = handleRateUs,
+                            rateUnavailableMessage = rateUnavailableMessage
+                        )
+                        ScreenRoute.ABOUT -> AboutScreen(
+                            onNavigateBack = {
+                                audioManager.play(CoveSfx.TAP)
+                                rateUnavailableMessage = null
+                                gameViewModel.closeAbout()
+                            },
+                            onRateUs = handleRateUs,
+                            rateUnavailableMessage = rateUnavailableMessage
+                        )
                     }
                 }
             }
@@ -226,10 +308,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        gameViewModel.setAppPaused(false)
         audioManager.onResume()
     }
 
     override fun onPause() {
+        gameViewModel.setAppPaused(true)
         audioManager.onPause()
         super.onPause()
     }

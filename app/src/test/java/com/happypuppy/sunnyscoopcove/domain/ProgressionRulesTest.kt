@@ -124,4 +124,15 @@ class ProgressionRulesTest {
         assertTrue(wiped.musicEnabled)
         assertTrue(wiped.hapticsEnabled)
     }
+
+    @Test
+    fun timedOutOrderResetsStreakWithoutLosingShellsOrOrdersServed() {
+        val state = SaveState(seashells = 40, totalOrdersServed = 5, currentThreeStarStreak = 2)
+        val afterTimeout = ProgressionRules.recordTimedOutOrder(state)
+
+        assertEquals(0, afterTimeout.currentThreeStarStreak)
+        assertEquals(40, afterTimeout.seashells)
+        assertEquals(5, afterTimeout.totalOrdersServed)
+        assertEquals(afterTimeout, ProgressionRules.recordTimedOutOrder(afterTimeout))
+    }
 }

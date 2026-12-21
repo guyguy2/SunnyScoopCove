@@ -1,6 +1,7 @@
 package com.happypuppy.sunnyscoopcove.ui.state
 
 import com.happypuppy.sunnyscoopcove.data.InMemorySaveRepository
+import com.happypuppy.sunnyscoopcove.domain.LevelTimerRules
 import com.happypuppy.sunnyscoopcove.domain.SaveState
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -165,5 +166,126 @@ class GameViewModelTest {
         assertEquals(0, repo.current.seashells)
         assertTrue(repo.current.unlockedPostcardIds.isEmpty())
         assertFalse(repo.current.musicEnabled)
+        assertEquals(1, vm.uiState.value.orderLevel)
+        assertEquals(LevelTimerRules.BASE_DURATION_SECONDS, vm.uiState.value.orderTimeLimitSeconds)
+    }
+
+    @Test
+    fun levelTimerShrinksAcrossServedOrdersAndStopsInFreePlay() {
+        val vm = GameViewModel(random = Random(42))
+        vm.startOrders()
+
+        assertEquals(1, vm.uiState.value.orderLevel)
+        assertEquals(45, vm.uiState.value.orderTimeLimitSeconds)
+        assertEquals(45, vm.uiState.value.orderTimeRemainingSeconds)
+        assertTrue(vm.uiState.value.isTimerActive)
+
+        vm.tickOrderTimer(5)
+        assertEquals(40, vm.uiState.value.orderTimeRemainingSeconds)
+
+        val order = vm.uiState.value.currentOrder!!
+        vm.selectVessel(order.vesselId)
+        order.scoopFlavorIds.forEach { vm.addScoop(it) }
+        vm.serveOrCelebrate()
+
+        // Timer pauses on result overlay
+        assertFalse(vm.uiState.value.isTimerActive)
+        vm.tickOrderTimer(10)
+        assertEquals(40, vm.uiState.value.orderTimeRemainingSeconds)
+
+        // Next customer advances to Level 2 with a shorter timer
+        vm.nextCustomer()
+        assertEquals(2, vm.uiState.value.orderLevel)
+        assertEquals(43, vm.uiState.value.orderTimeLimitSeconds)
+        assertEquals(43, vm.uiState.value.orderTimeRemainingSeconds)
+        assertTrue(vm.uiState.value.isTimerActive)
+
+        // Free play has no active timer
+        vm.startFreePlay()
+        assertFalse(vm.uiState.value.isTimerActive)
+        vm.tickOrderTimer(10)
+        assertEquals(43, vm.uiState.value.orderTimeRemainingSeconds)
+    }
+
+    @Test
+    fun timerTimeoutLocksOrderResetsStreakAndRetryRestartsSameLevel() {
+        val repo = InMemorySaveRepository(
+            initial = SaveState(
+                seashells = 30,
+                totalOrdersServed = 3,
+                currentThreeStarStreak = 2
+            )
+        )
+        val vm = GameViewModel(saveRepository = repo, random = Random(11))
+        vm.startOrders()
+
+        assertEquals(4, vm.uiState.value.orderLevel)
+        assertEquals(39, vm.uiState.value.orderTimeLimitSeconds)
+
+        vm.selectVessel("vessel_waffle_cone")
+        vm.addScoop("flavor_vanilla_pearl")
+        vm.tickOrderTimer(30)
+        assertTrue(vm.uiState.value.isOrderTimerLow)
+        assertEquals(9, vm.uiState.value.orderTimeRemainingSeconds)
+
+        // App pause freezes timer
+        vm.setAppPaused(true)
+        assertFalse(vm.uiState.value.isTimerActive)
+        vm.tickOrderTimer(9)
+        assertFalse(vm.uiState.value.isOrderTimedOut)
+        assertEquals(9, vm.uiState.value.orderTimeRemainingSeconds)
+
+        // Resume and expire timer
+        vm.setAppPaused(false)
+        vm.tickOrderTimer(9)
+        assertTrue(vm.uiState.value.isOrderTimedOut)
+        assertEquals(0, vm.uiState.value.orderTimeRemainingSeconds)
+        assertFalse(vm.uiState.value.canServeOrCelebrate)
+        assertEquals(0, repo.current.currentThreeStarStreak)
+        assertEquals(30, repo.current.seashells)
+
+        // Build mutations and serving are blocked after timeout
+        vm.addScoop("flavor_strawberry_wave")
+        assertEquals(1, vm.uiState.value.build.scoopFlavorIds.size)
+        vm.serveOrCelebrate()
+        assertNull(vm.uiState.value.servedOutcome)
+
+        // Retry restarts the same level with full duration
+        vm.retryTimedOutOrder()
+        assertFalse(vm.uiState.value.isOrderTimedOut)
+        assertEquals(4, vm.uiState.value.orderLevel)
+        assertEquals(39, vm.uiState.value.orderTimeRemainingSeconds)
+        assertTrue(vm.uiState.value.build.scoopFlavorIds.isEmpty())
+    }
+
+    @Test
+    fun settingsAndAboutNavigationPreserveOriginAndPauseTimer() {
+        val vm = GameViewModel(random = Random(17))
+        vm.openSettings()
+        assertEquals(ScreenRoute.SETTINGS, vm.uiState.value.screen)
+        assertEquals(ScreenRoute.HUB, vm.uiState.value.settingsReturnScreen)
+
+        vm.openAbout()
+        assertEquals(ScreenRoute.ABOUT, vm.uiState.value.screen)
+        vm.closeAbout()
+        assertEquals(ScreenRoute.SETTINGS, vm.uiState.value.screen)
+        vm.closeSettings()
+        assertEquals(ScreenRoute.HUB, vm.uiState.value.screen)
+
+        // Opening Settings from Parlor pauses the timer and returns cleanly to Parlor
+        vm.startOrders()
+        val beforePause = vm.uiState.value.orderTimeRemainingSeconds
+        vm.openSettings()
+        assertEquals(ScreenRoute.SETTINGS, vm.uiState.value.screen)
+        assertEquals(ScreenRoute.PARLOR, vm.uiState.value.settingsReturnScreen)
+        assertFalse(vm.uiState.value.isTimerActive)
+        vm.tickOrderTimer(10)
+        assertEquals(beforePause, vm.uiState.value.orderTimeRemainingSeconds)
+
+        vm.openAbout()
+        vm.closeAbout()
+        vm.closeSettings()
+        assertEquals(ScreenRoute.PARLOR, vm.uiState.value.screen)
+        assertTrue(vm.uiState.value.isTimerActive)
     }
 }

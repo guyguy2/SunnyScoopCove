@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,8 +67,10 @@ import com.happypuppy.sunnyscoopcove.domain.SundaeBuild
 import com.happypuppy.sunnyscoopcove.ui.components.AnimalCustomerSprite
 import com.happypuppy.sunnyscoopcove.ui.components.OrderBubble
 import com.happypuppy.sunnyscoopcove.ui.components.OrderResultOverlay
+import com.happypuppy.sunnyscoopcove.ui.components.OrderTimerBar
 import com.happypuppy.sunnyscoopcove.ui.components.SeasideSceneCanvas
 import com.happypuppy.sunnyscoopcove.ui.components.SundaeCanvas
+import com.happypuppy.sunnyscoopcove.ui.components.TimeUpOverlay
 import com.happypuppy.sunnyscoopcove.ui.components.drawableResForItem
 import com.happypuppy.sunnyscoopcove.ui.state.BuilderStep
 import com.happypuppy.sunnyscoopcove.ui.state.GameUiState
@@ -78,6 +81,7 @@ import com.happypuppy.sunnyscoopcove.ui.theme.CovePalette
 fun ParlorScreen(
     uiState: GameUiState,
     onBackHome: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSelectStep: (BuilderStep) -> Unit,
     onSelectVessel: (String) -> Unit,
     onAddScoop: (String) -> Unit,
@@ -90,6 +94,7 @@ fun ParlorScreen(
     onReset: () -> Unit,
     onServeOrCelebrate: () -> Unit,
     onNextCustomer: () -> Unit,
+    onRetryTimedOutOrder: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isOrders = uiState.mode == PlayMode.ORDERS
@@ -120,73 +125,111 @@ fun ParlorScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Top floating bar (Back + Seashells or Free Play badge)
-                Row(
+                // Top floating bar + scaling level timer bar (Orders mode)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val backCd = stringResource(R.string.cd_back_home)
-                    FilledTonalIconButton(
-                        onClick = onBackHome,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = backCd },
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
-                            contentColor = CovePalette.WarmInk
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null
-                        )
-                    }
-
-                    if (isOrders) {
-                        val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
-                        Surface(
-                            modifier = Modifier.semantics { contentDescription = shellsCd },
-                            shape = CircleShape,
-                            color = CovePalette.CounterCream.copy(alpha = 0.94f),
-                            shadowElevation = 3.dp
+                        val backCd = stringResource(R.string.cd_back_home)
+                        FilledTonalIconButton(
+                            onClick = onBackHome,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = backCd },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
+                                contentColor = CovePalette.WarmInk
+                            )
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = null
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isOrders) {
+                                val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
+                                Surface(
+                                    modifier = Modifier.semantics { contentDescription = shellsCd },
+                                    shape = CircleShape,
+                                    color = CovePalette.CounterCream.copy(alpha = 0.94f),
+                                    shadowElevation = 3.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Star,
+                                            contentDescription = null,
+                                            tint = CovePalette.ShellGold,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = uiState.saveState.seashells.toString(),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.Bold,
+                                            color = CovePalette.WarmInk
+                                        )
+                                    }
+                                }
+                            } else {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
+                                    shadowElevation = 3.dp
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.free_play_badge),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CovePalette.WarmInk
+                                    )
+                                }
+                            }
+
+                            val settingsCd = stringResource(R.string.hub_settings_cd)
+                            FilledTonalIconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics { contentDescription = settingsCd },
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
+                                    contentColor = CovePalette.WarmInk
+                                )
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Star,
-                                    contentDescription = null,
-                                    tint = CovePalette.ShellGold,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = uiState.saveState.seashells.toString(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = CovePalette.WarmInk
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = null
                                 )
                             }
                         }
-                    } else {
-                        Surface(
-                            shape = CircleShape,
-                            color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
-                            shadowElevation = 3.dp
-                        ) {
-                            Text(
-                                text = stringResource(R.string.free_play_badge),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = CovePalette.WarmInk
-                            )
-                        }
+                    }
+
+                    if (isOrders) {
+                        OrderTimerBar(
+                            level = uiState.orderLevel,
+                            remainingSeconds = uiState.orderTimeRemainingSeconds,
+                            fraction = uiState.orderTimerFraction,
+                            isLowTime = uiState.isOrderTimerLow
+                        )
                     }
                 }
 
@@ -267,7 +310,8 @@ fun ParlorScreen(
                         val undoCd = stringResource(R.string.cd_undo)
                         FilledTonalIconButton(
                             onClick = onUndo,
-                            enabled = uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty(),
+                            enabled = !uiState.isOrderTimedOut &&
+                                (uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty()),
                             modifier = Modifier
                                 .size(52.dp)
                                 .semantics { contentDescription = undoCd },
@@ -282,7 +326,8 @@ fun ParlorScreen(
                         val resetCd = stringResource(R.string.cd_reset)
                         FilledTonalIconButton(
                             onClick = onReset,
-                            enabled = uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty(),
+                            enabled = !uiState.isOrderTimedOut &&
+                                (uiState.build.vesselId != null || uiState.build.scoopFlavorIds.isNotEmpty()),
                             modifier = Modifier
                                 .size(52.dp)
                                 .semantics { contentDescription = resetCd },
@@ -329,13 +374,20 @@ fun ParlorScreen(
             }
         }
 
-        // Order result modal overlay
+        // Order result or time-up modal overlay
         val outcome = uiState.servedOutcome
         if (outcome != null && order != null) {
             OrderResultOverlay(
                 customerPostcardId = order.customerPostcardId,
                 outcome = outcome,
                 onNextCustomer = onNextCustomer
+            )
+        } else if (uiState.isOrderTimedOut && order != null) {
+            TimeUpOverlay(
+                customerPostcardId = order.customerPostcardId,
+                level = uiState.orderLevel,
+                onRetry = onRetryTimedOutOrder,
+                onBackHome = onBackHome
             )
         }
     }

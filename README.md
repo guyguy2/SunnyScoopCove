@@ -18,7 +18,7 @@ Fully free, offline-first, no ads, no accounts, no in-app purchases, and no inte
 
 ## Privacy
 
-All progress stays on your device via Jetpack DataStore. No accounts, no analytics, no ads, and no internet permission.
+All progress stays on your device via Jetpack DataStore. No accounts, no analytics, no ads, and no internet permission. See the [Privacy Policy](https://guyguy2.github.io/SunnyScoopCove/privacy.html).
 
 ## Requirements
 

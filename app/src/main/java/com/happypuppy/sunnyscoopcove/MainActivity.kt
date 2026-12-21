@@ -1,5 +1,6 @@
 package com.happypuppy.sunnyscoopcove
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -19,6 +20,7 @@ import com.happypuppy.sunnyscoopcove.audio.CoveAudioManager
 import com.happypuppy.sunnyscoopcove.audio.CoveSfx
 import com.happypuppy.sunnyscoopcove.data.DataStoreSaveRepository
 import com.happypuppy.sunnyscoopcove.domain.Catalog
+import com.happypuppy.sunnyscoopcove.ui.components.ParentalGateDialog
 import com.happypuppy.sunnyscoopcove.ui.screens.AboutScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.HubScreen
 import com.happypuppy.sunnyscoopcove.ui.screens.ParlorScreen
@@ -49,14 +51,43 @@ class MainActivity : ComponentActivity() {
                 val uiState by gameViewModel.uiState.collectAsState()
                 val rateUnavailableText = stringResource(R.string.settings_rate_unavailable)
                 var rateUnavailableMessage by remember { mutableStateOf<String?>(null) }
+                var pendingGatedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
                 val handleRateUs: () -> Unit = {
                     audioManager.play(CoveSfx.TAP)
                     rateUnavailableMessage = null
-                    openPlayStore(
-                        packageName = packageName,
-                        launchUri = { uri -> launchExternalUri(this@MainActivity, uri) },
-                        onUnavailable = { rateUnavailableMessage = rateUnavailableText }
+                    pendingGatedAction = {
+                        openPlayStore(
+                            packageName = packageName,
+                            launchUri = { uri -> launchExternalUri(this@MainActivity, uri) },
+                            onUnavailable = { rateUnavailableMessage = rateUnavailableText }
+                        )
+                    }
+                }
+
+                val handleOpenPrivacyPolicy: () -> Unit = {
+                    audioManager.play(CoveSfx.TAP)
+                    rateUnavailableMessage = null
+                    pendingGatedAction = {
+                        try {
+                            launchExternalUri(this@MainActivity, PRIVACY_POLICY_URL)
+                        } catch (_: ActivityNotFoundException) {
+                            rateUnavailableMessage = rateUnavailableText
+                        }
+                    }
+                }
+
+                if (pendingGatedAction != null) {
+                    ParentalGateDialog(
+                        onPassed = {
+                            val action = pendingGatedAction
+                            pendingGatedAction = null
+                            action?.invoke()
+                        },
+                        onDismiss = {
+                            audioManager.play(CoveSfx.TAP)
+                            pendingGatedAction = null
+                        }
                     )
                 }
 
@@ -298,6 +329,7 @@ class MainActivity : ComponentActivity() {
                                 gameViewModel.closeAbout()
                             },
                             onRateUs = handleRateUs,
+                            onOpenPrivacyPolicy = handleOpenPrivacyPolicy,
                             rateUnavailableMessage = rateUnavailableMessage
                         )
                     }
@@ -321,5 +353,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         audioManager.release()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val PRIVACY_POLICY_URL =
+            "https://guyguy2.github.io/SunnyScoopCove/privacy.html"
     }
 }

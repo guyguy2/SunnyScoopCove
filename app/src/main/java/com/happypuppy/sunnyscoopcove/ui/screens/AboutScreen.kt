@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ fun AboutScreen(
     onNavigateBack: () -> Unit,
     onRateUs: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPrivacyPolicy: () -> Unit = {},
     rateUnavailableMessage: String? = null
 ) {
     val context = LocalContext.current
@@ -214,6 +216,13 @@ fun AboutScreen(
                         title = stringResource(R.string.settings_rate_us),
                         subtitle = stringResource(R.string.settings_rate_us_subtitle),
                         onClick = onRateUs
+                    )
+                    SettingsDivider()
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Info,
+                        title = stringResource(R.string.about_privacy_policy),
+                        subtitle = stringResource(R.string.about_privacy_policy_subtitle),
+                        onClick = onOpenPrivacyPolicy
                     )
                     if (rateUnavailableMessage != null) {
                         Text(

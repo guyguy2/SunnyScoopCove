@@ -1,0 +1,25 @@
+Welcome to Sunny Scoop Cove, a cozy seaside ice cream and sundae parlor made for kids and families. Serve tropical treats to friendly capybaras, penguins, sea otters, and sea turtles, earn seashells, unlock new flavors and stand decor, and collect animal postcard stickers along the way.
+
+HOW TO PLAY
+- Pick a Vessel: Start each treat with a waffle cone, striped beach cup, or giant seashell bowl.
+- Stack Scoops: Pile on 1 to 3 colorful scoops of your favorite tropical flavors.
+- Drizzle Syrup: Swipe across your scoops to drizzle syrup, or tap the quick Drizzle button.
+- Add Extras: Finish every order with toppings and sparkles before ringing the serving bell.
+
+TWO WAYS TO PLAY
+- Play Orders: Follow picture-first order bubbles with real vessel, scoop, syrup, topping, and sprinkle clues while a playful level timer keeps the seaside rush fun (45 seconds at Level 1, getting faster down to 12 seconds).
+- Free Play: Create wild sundaes at your own pace with zero timer, zero order pressure, and a Ta-da! celebrate button.
+
+COLLECT & DECORATE
+- Cove Shop: Spend earned seashells to unlock new flavors, syrups, toppings, cups, sprinkles, awnings, and stand decor previewed live behind the counter.
+- Postcard Album: Earn 3-star orders to stamp all 8 Polaroid animal postcards.
+
+DESIGNED FOR KIDS & ACCESSIBILITY
+- Storybook Art & Cozy Audio: Hand-painted watercolor seaside backdrop, 8 adorable animal customer variants, gentle looping beach music, playful sound effects, and optional soft haptics.
+- Kid-Friendly Controls: Large touch targets, high-contrast pastel text, icon-first picture clues, and a Settings screen that pauses the timer during Orders mode.
+- Parental Gate: External links (Rate Us and Privacy Policy) sit safely behind an adult math check.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero in-app purchases, zero tracking, and zero internet permission required. All game progress stays privately on your device, and you can reset it anytime from Settings.
+
+Source code & feedback: https://github.com/guyguy2/SunnyScoopCove

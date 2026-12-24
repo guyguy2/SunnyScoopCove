@@ -187,6 +187,13 @@ fun AboutScreen(
                             )
                         }
                     }
+
+                    Text(
+                        text = stringResource(R.string.about_families_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CovePalette.WarmInk.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center
+                    )
                 }
 
                 // Story + Rate card

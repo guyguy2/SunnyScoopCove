@@ -94,11 +94,12 @@
     <string name="about_title">About Us</string>
     <string name="about_version_pill">Version %1$s</string>
     <string name="about_tagline">Cozy seaside ice cream &amp; sundae parlor</string>
-    <string name="about_privacy_pill">Offline-first &#183; No ads &#183; Families safe</string>
+    <string name="about_privacy_pill">Offline &#183; Ad-free &#183; No data collected</string>
+    <string name="about_families_note">Designed for Families &#183; Safe for kids</string>
     <string name="about_story_title">Made for Sunny Days</string>
-    <string name="about_story_body">Serve tropical treats to capybaras, penguins, sea otters, and sea turtles. Sunny Scoop Cove runs 100% offline with zero ads, zero accounts, and zero in-app purchases. All progress stays right on your device.</string>
-    <string name="about_publisher">HappyPuppyApps</string>
-    <string name="about_copyright">&#169; 2026 HappyPuppyApps</string>
+    <string name="about_story_body">Serve tropical treats to capybaras, penguins, sea otters, and sea turtles. Sunny Scoop Cove is Families safe and runs 100% offline with no ads, no data collected, no accounts, and no in-app purchases. All progress stays right on your device.</string>
+    <string name="about_publisher">Happy Puppy Apps</string>
+    <string name="about_copyright">&#169; 2026 Happy Puppy Apps</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_privacy_policy_subtitle">Read online (parents only)</string>
     <string name="parental_gate_title">For Parents</string>

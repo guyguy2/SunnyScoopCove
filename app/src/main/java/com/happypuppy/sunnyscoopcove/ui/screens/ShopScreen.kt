@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,11 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.happypuppy.sunnyscoopcove.R
@@ -96,20 +99,20 @@ fun ShopScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .heightIn(min = 176.dp)
             ) {
                 SeasideSceneCanvas(
                     equippedAwningId = save.equippedAwningId,
                     enabledDecorIds = save.enabledDecorIds,
                     showCounter = true,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.matchParentSize()
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val backCd = stringResource(R.string.cd_back_home)
@@ -126,18 +129,24 @@ fun ShopScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
                     }
 
-                    Surface(
-                        shape = CircleShape,
-                        color = CovePalette.CounterCream.copy(alpha = 0.94f),
-                        shadowElevation = 3.dp
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = stringResource(R.string.shop_title),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = CovePalette.WarmInk
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = CovePalette.CounterCream.copy(alpha = 0.94f),
+                            shadowElevation = 3.dp
+                        ) {
+                            Text(
+                                text = stringResource(R.string.shop_title),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CovePalette.WarmInk,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
                     val shellsCd = stringResource(R.string.hub_shells_cd, save.seashells)
@@ -188,7 +197,7 @@ fun ShopScreen(
                     )
                     Surface(
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .border(
                                 width = if (selected) 2.dp else 1.dp,
@@ -200,7 +209,7 @@ fun ShopScreen(
                         color = if (selected) CovePalette.SoftBerryContainer else Color.White
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -271,6 +280,172 @@ private fun ShopItemRow(
     onToggleDecor: () -> Unit
 ) {
     val swatchColor = Color(item.colorHex ?: 0xFFFFF6E5)
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+
+    val iconContent: @Composable () -> Unit = {
+        val spriteRes = drawableResForItem(item.id)
+        if (spriteRes != null) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .background(CovePalette.CounterCream, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = spriteRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(46.dp)
+                )
+                if (!owned) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(20.dp)
+                            .background(CovePalette.Sand, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = CovePalette.WarmInk,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .background(swatchColor, CircleShape)
+                    .border(2.dp, CovePalette.WarmInk.copy(alpha = 0.22f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!owned) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = CovePalette.WarmInk.copy(alpha = 0.65f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = if (swatchColor == Color(0xFFFFF6E5) || swatchColor == Color(0xFFFFFCF7)) {
+                            CovePalette.WarmInk
+                        } else {
+                            Color.White
+                        },
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    val titleContent: @Composable (Modifier) -> Unit = { titleModifier ->
+        Column(modifier = titleModifier) {
+            Text(
+                text = item.displayName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = CovePalette.WarmInk,
+                maxLines = if (largeFont) Int.MAX_VALUE else 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (owned) {
+                    stringResource(R.string.shop_owned)
+                } else {
+                    stringResource(R.string.shop_buy_price, item.shellCost)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = CovePalette.WarmInk.copy(alpha = 0.72f)
+            )
+        }
+    }
+
+    val actionContent: @Composable () -> Unit = {
+        when {
+            !owned -> {
+                Button(
+                    onClick = onBuy,
+                    enabled = canAfford,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CovePalette.CoralBerry,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = "${item.shellCost}",
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            item.category == ItemCategory.AWNING -> {
+                FilledTonalButton(
+                    onClick = onEquipAwning,
+                    enabled = !isEquippedAwning,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = CovePalette.SoftMintContainer,
+                        contentColor = CovePalette.WarmInk
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isEquippedAwning) R.string.shop_equipped else R.string.shop_equip
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            item.category == ItemCategory.DECOR -> {
+                FilledTonalButton(
+                    onClick = onToggleDecor,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isEnabledDecor) CovePalette.SoftMintContainer else CovePalette.Sand,
+                        contentColor = CovePalette.WarmInk
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isEnabledDecor) R.string.shop_shown else R.string.shop_hidden
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            else -> {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = CovePalette.SoftMintContainer
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = stringResource(R.string.shop_owned),
+                        tint = CovePalette.MintSeafoam,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    val cardModifier = Modifier
+        .fillMaxWidth()
+        .border(1.5.dp, CovePalette.CounterTrim.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
+        .padding(14.dp)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -278,163 +453,35 @@ private fun ShopItemRow(
         color = Color.White,
         shadowElevation = 2.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.5.dp, CovePalette.CounterTrim.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val spriteRes = drawableResForItem(item.id)
-            if (spriteRes != null) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .background(CovePalette.CounterCream, RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
+        if (largeFont) {
+            Column(
+                modifier = cardModifier,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = spriteRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(46.dp)
-                    )
-                    if (!owned) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(20.dp)
-                                .background(CovePalette.Sand, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Lock,
-                                contentDescription = null,
-                                tint = CovePalette.WarmInk,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
-                    }
+                    iconContent()
+                    titleContent(Modifier.weight(1f))
                 }
-            } else {
                 Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .background(swatchColor, CircleShape)
-                        .border(2.dp, CovePalette.WarmInk.copy(alpha = 0.22f), CircleShape),
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd
                 ) {
-                    if (!owned) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = null,
-                            tint = CovePalette.WarmInk.copy(alpha = 0.65f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = if (swatchColor == Color(0xFFFFF6E5) || swatchColor == Color(0xFFFFFCF7)) {
-                                CovePalette.WarmInk
-                            } else {
-                                Color.White
-                            },
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    actionContent()
                 }
             }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = CovePalette.WarmInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (owned) {
-                        stringResource(R.string.shop_owned)
-                    } else {
-                        stringResource(R.string.shop_buy_price, item.shellCost)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CovePalette.WarmInk.copy(alpha = 0.72f)
-                )
-            }
-
-            when {
-                !owned -> {
-                    Button(
-                        onClick = onBuy,
-                        enabled = canAfford,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CovePalette.CoralBerry,
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Text(
-                            text = "${item.shellCost}",
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                item.category == ItemCategory.AWNING -> {
-                    FilledTonalButton(
-                        onClick = onEquipAwning,
-                        enabled = !isEquippedAwning,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = CovePalette.SoftMintContainer,
-                            contentColor = CovePalette.WarmInk
-                        ),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (isEquippedAwning) R.string.shop_equipped else R.string.shop_equip
-                            ),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-                item.category == ItemCategory.DECOR -> {
-                    FilledTonalButton(
-                        onClick = onToggleDecor,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = if (isEnabledDecor) CovePalette.SoftMintContainer else CovePalette.Sand,
-                            contentColor = CovePalette.WarmInk
-                        ),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (isEnabledDecor) R.string.shop_shown else R.string.shop_hidden
-                            ),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-                else -> {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = CovePalette.SoftMintContainer
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.shop_owned),
-                            tint = CovePalette.MintSeafoam,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                }
+        } else {
+            Row(
+                modifier = cardModifier,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                iconContent()
+                titleContent(Modifier.weight(1f))
+                actionContent()
             }
         }
     }

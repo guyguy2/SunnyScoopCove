@@ -3,6 +3,8 @@ package com.happypuppy.sunnyscoopcove.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,8 +24,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -34,12 +39,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +72,7 @@ fun PostcardsScreen(
     val save = uiState.saveState
     val unlockedCount = save.unlockedPostcardIds.size
     val totalCount = Catalog.postcards.size
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
 
     Box(
         modifier = modifier
@@ -83,7 +92,7 @@ fun PostcardsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val backCd = stringResource(R.string.cd_back_home)
@@ -102,9 +111,11 @@ fun PostcardsScreen(
 
                 Text(
                     text = stringResource(R.string.postcards_title),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = CovePalette.WarmInk
+                    color = CovePalette.WarmInk,
+                    textAlign = TextAlign.Center
                 )
 
                 Surface(
@@ -114,7 +125,9 @@ fun PostcardsScreen(
                     Text(
                         text = stringResource(R.string.postcards_count, unlockedCount, totalCount),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = CovePalette.WarmInk
                     )
@@ -122,7 +135,7 @@ fun PostcardsScreen(
             }
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(if (largeFont) 1 else 2),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -136,6 +149,7 @@ fun PostcardsScreen(
                         unlocked = unlocked,
                         totalOrdersServed = save.totalOrdersServed,
                         tiltDegrees = tilt,
+                        largeFont = largeFont,
                         onClick = { if (unlocked) onSelectPostcard(postcard.id) }
                     )
                 }
@@ -148,22 +162,34 @@ fun PostcardsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(CovePalette.WarmInk.copy(alpha = 0.42f))
-                    .clickable(onClick = onDismissDetail)
-                    .padding(24.dp),
+                    .background(CovePalette.WarmInk.copy(alpha = 0.42f)),
                 contentAlignment = Alignment.Center
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissDetail
+                        )
+                )
                 Surface(
                     modifier = Modifier
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(24.dp)
                         .widthIn(max = 360.dp)
                         .fillMaxWidth()
-                        .clickable(enabled = false) {},
+                        .pointerInput(Unit) { detectTapGestures {} },
                     shape = RoundedCornerShape(28.dp),
                     color = Color.White,
                     shadowElevation = 12.dp
                 ) {
                     Column(
-                        modifier = Modifier.padding(22.dp),
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -189,7 +215,7 @@ fun PostcardsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(210.dp)
+                                .heightIn(min = 210.dp)
                                 .background(CovePalette.SkyTop, RoundedCornerShape(20.dp)),
                             contentAlignment = Alignment.BottomCenter
                         ) {
@@ -226,6 +252,7 @@ private fun PolaroidPostcardTile(
     unlocked: Boolean,
     totalOrdersServed: Int,
     tiltDegrees: Float,
+    largeFont: Boolean,
     onClick: () -> Unit
 ) {
     Surface(
@@ -244,10 +271,17 @@ private fun PolaroidPostcardTile(
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
+            val artworkModifier = if (largeFont) {
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 148.dp)
+            } else {
+                Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+            }
+            Box(
+                modifier = artworkModifier
                     .background(
                         color = if (unlocked) CovePalette.SkyTop else CovePalette.Sand.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(12.dp)
@@ -268,7 +302,7 @@ private fun PolaroidPostcardTile(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .alpha(0.75f)
-                            .padding(8.dp)
+                            .padding(10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Lock,
@@ -286,7 +320,7 @@ private fun PolaroidPostcardTile(
                             } else {
                                 stringResource(R.string.postcards_locked_hint)
                             },
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = CovePalette.WarmInk,
                             textAlign = TextAlign.Center
                         )
@@ -300,7 +334,7 @@ private fun PolaroidPostcardTile(
                 fontWeight = FontWeight.Bold,
                 color = CovePalette.WarmInk,
                 textAlign = TextAlign.Center,
-                maxLines = 2
+                maxLines = if (largeFont) Int.MAX_VALUE else 2
             )
         }
     }

@@ -67,6 +67,7 @@ private val SunnyScoopShapes = Shapes(
 fun SunnyScoopCoveTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = SunnyScoopColorScheme,
+        typography = CoveTypography,
         shapes = SunnyScoopShapes,
         content = content
     )

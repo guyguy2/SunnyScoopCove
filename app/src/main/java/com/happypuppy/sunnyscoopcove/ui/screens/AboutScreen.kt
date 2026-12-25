@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -144,7 +143,7 @@ fun AboutScreen(
                     )
 
                     Surface(
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
                         Text(
@@ -153,7 +152,8 @@ fun AboutScreen(
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = CovePalette.WarmInk
+                            color = CovePalette.WarmInk,
+                            textAlign = TextAlign.Center
                         )
                     }
 
@@ -165,7 +165,7 @@ fun AboutScreen(
                     )
 
                     Surface(
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(20.dp),
                         color = CovePalette.SoftMintContainer
                     ) {
                         Row(
@@ -190,7 +190,7 @@ fun AboutScreen(
 
                     Text(
                         text = stringResource(R.string.about_families_note),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = CovePalette.WarmInk.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center
                     )

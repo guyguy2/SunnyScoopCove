@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -29,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +50,7 @@ fun OrderTimerBar(
     isLowTime: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     val containerColor by animateColorAsState(
         targetValue = if (isLowTime) CovePalette.TimerUrgent else CovePalette.CounterCream.copy(alpha = 0.94f),
         label = "timerContainer"
@@ -80,68 +84,112 @@ fun OrderTimerBar(
         remainingSeconds
     )
 
+    val timerIcon: @Composable () -> Unit = {
+        if (isLowTime) {
+            Icon(
+                imageVector = Icons.Rounded.Warning,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        } else {
+            TimerClockGlyph(
+                color = CovePalette.SeafoamText,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+    val progressBar: @Composable (Modifier) -> Unit = { barModifier ->
+        Box(
+            modifier = barModifier
+                .height(10.dp)
+                .clip(CircleShape)
+                .background(trackColor)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(smoothFraction)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(barColor)
+            )
+        }
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { contentDescription = cd },
-        shape = CircleShape,
+        shape = if (largeFont) RoundedCornerShape(20.dp) else CircleShape,
         color = containerColor,
         shadowElevation = 3.dp
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (isLowTime) {
-                Icon(
-                    imageVector = Icons.Rounded.Warning,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else {
-                TimerClockGlyph(
-                    color = CovePalette.SeafoamText,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.timer_level_label, level),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFeatureSettings = "tnum"
-                ),
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1
-            )
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(10.dp)
-                    .clip(CircleShape)
-                    .background(trackColor)
+        if (largeFont) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(smoothFraction)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(barColor)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        timerIcon()
+                        Text(
+                            text = stringResource(R.string.timer_level_label, level),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor
+                        )
+                    }
+                    Text(
+                        text = LevelTimerRules.formatSeconds(remainingSeconds),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor
+                    )
+                }
+                progressBar(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                timerIcon()
+
+                Text(
+                    text = stringResource(R.string.timer_level_label, level),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1
+                )
+
+                progressBar(Modifier.weight(1f))
+
+                Text(
+                    text = LevelTimerRules.formatSeconds(remainingSeconds),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1
                 )
             }
-
-            Text(
-                text = LevelTimerRules.formatSeconds(remainingSeconds),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFeatureSettings = "tnum"
-                ),
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1
-            )
         }
     }
 }

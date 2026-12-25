@@ -135,7 +135,7 @@ fun ParlorScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val backCd = stringResource(R.string.cd_back_home)
@@ -156,14 +156,17 @@ fun ParlorScreen(
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (isOrders) {
                                 val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
                                 Surface(
-                                    modifier = Modifier.semantics { contentDescription = shellsCd },
-                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .semantics { contentDescription = shellsCd },
+                                    shape = RoundedCornerShape(20.dp),
                                     color = CovePalette.CounterCream.copy(alpha = 0.94f),
                                     shadowElevation = 3.dp
                                 ) {
@@ -190,7 +193,8 @@ fun ParlorScreen(
                                 }
                             } else {
                                 Surface(
-                                    shape = CircleShape,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    shape = RoundedCornerShape(20.dp),
                                     color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
                                     shadowElevation = 3.dp
                                 ) {
@@ -199,7 +203,8 @@ fun ParlorScreen(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = CovePalette.WarmInk
+                                        color = CovePalette.WarmInk,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -268,7 +273,7 @@ fun ParlorScreen(
                             bottom = 8.dp
                         )
                         .fillMaxWidth(if (isOrders) 0.48f else 0.72f)
-                        .height(250.dp)
+                        .height(minOf(250.dp, sceneHeight * 0.62f))
                 )
             }
 
@@ -347,7 +352,7 @@ fun ParlorScreen(
                             enabled = uiState.canServeOrCelebrate,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
+                                .heightIn(min = 54.dp)
                                 .semantics { contentDescription = serveCd },
                             shape = RoundedCornerShape(22.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -366,7 +371,8 @@ fun ParlorScreen(
                                     if (isOrders) R.string.serve_label else R.string.celebrate_label
                                 ),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -451,6 +457,7 @@ private fun StepChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     val bg = if (selected) CovePalette.SoftBerryContainer else CovePalette.Sand.copy(alpha = 0.6f)
     val border = if (selected) CovePalette.CoralBerry else Color.Transparent
 
@@ -482,8 +489,9 @@ private fun StepChip(
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = CovePalette.WarmInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (largeFont) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -501,11 +509,12 @@ private fun IngredientTray(
 ) {
     val save = uiState.saveState
     val build = uiState.build
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(142.dp),
+            .heightIn(min = 142.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         when (uiState.step) {
@@ -557,35 +566,59 @@ private fun IngredientTray(
                 }
             }
             BuilderStep.DRIZZLE -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.drizzle_hint),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = CovePalette.WarmInk.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
+                val quickDrizzleButton: @Composable () -> Unit = {
                     val qdCd = stringResource(R.string.cd_quick_drizzle)
                     Surface(
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = onQuickDrizzle)
                             .semantics { contentDescription = qdCd },
                         shape = RoundedCornerShape(12.dp),
                         color = CovePalette.SoftMintContainer
                     ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.quick_drizzle),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CovePalette.WarmInk,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                if (largeFont) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
-                            text = stringResource(R.string.quick_drizzle),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            text = stringResource(R.string.drizzle_hint),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = CovePalette.WarmInk
+                            color = CovePalette.WarmInk.copy(alpha = 0.78f),
+                            maxLines = Int.MAX_VALUE
                         )
+                        quickDrizzleButton()
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.drizzle_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CovePalette.WarmInk.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        quickDrizzleButton()
                     }
                 }
                 val items = Catalog.unlockedItemsInCategory(save, ItemCategory.SYRUP)
@@ -644,12 +677,17 @@ private fun IngredientCard(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     val swatchColor = Color(item.colorHex ?: 0xFFFFF6E5)
     val shortName = friendlyShortName(item)
 
     Surface(
         modifier = Modifier
-            .size(width = 88.dp, height = 104.dp)
+            .widthIn(
+                min = if (largeFont) 112.dp else 88.dp,
+                max = if (largeFont) 156.dp else 112.dp
+            )
+            .heightIn(min = 104.dp)
             .clip(RoundedCornerShape(20.dp))
             .border(
                 width = if (selected) 3.dp else 1.5.dp,
@@ -661,11 +699,9 @@ private fun IngredientCard(
         color = if (enabled) Color.White else CovePalette.Sand.copy(alpha = 0.5f)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
             val spriteRes = drawableResForItem(item.id)
             if (spriteRes != null) {
@@ -730,7 +766,7 @@ private fun IngredientCard(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = CovePalette.WarmInk,
-                maxLines = 1,
+                maxLines = if (largeFont) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
@@ -743,9 +779,14 @@ private fun NoneIngredientCard(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     Surface(
         modifier = Modifier
-            .size(width = 88.dp, height = 104.dp)
+            .widthIn(
+                min = if (largeFont) 112.dp else 88.dp,
+                max = if (largeFont) 156.dp else 112.dp
+            )
+            .heightIn(min = 104.dp)
             .clip(RoundedCornerShape(20.dp))
             .border(
                 width = if (selected) 3.dp else 1.5.dp,
@@ -757,11 +798,9 @@ private fun NoneIngredientCard(
         color = Color.White
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
             Box(
                 modifier = Modifier
@@ -779,7 +818,10 @@ private fun NoneIngredientCard(
                 text = stringResource(R.string.none_option),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = CovePalette.WarmInk
+                color = CovePalette.WarmInk,
+                maxLines = if (largeFont) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }

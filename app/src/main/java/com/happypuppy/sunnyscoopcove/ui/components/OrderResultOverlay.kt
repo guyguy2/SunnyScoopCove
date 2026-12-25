@@ -12,10 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
@@ -70,6 +75,8 @@ fun OrderResultOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(CovePalette.WarmInk.copy(alpha = 0.32f))
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -83,7 +90,9 @@ fun OrderResultOverlay(
             shadowElevation = 10.dp
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -120,7 +129,8 @@ fun OrderResultOverlay(
                 Text(
                     text = stringResource(R.string.result_score, outcome.score.totalScore),
                     style = MaterialTheme.typography.titleMedium,
-                    color = CovePalette.WarmInk.copy(alpha = 0.85f)
+                    color = CovePalette.WarmInk.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center
                 )
 
                 // Payout chip
@@ -133,7 +143,8 @@ fun OrderResultOverlay(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = CovePalette.WarmInk
+                        color = CovePalette.WarmInk,
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -161,7 +172,7 @@ fun OrderResultOverlay(
                     onClick = onNextCustomer,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(22.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CovePalette.CoralBerry,
@@ -177,7 +188,8 @@ fun OrderResultOverlay(
                     Text(
                         text = stringResource(R.string.result_next_customer),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
                 }
             }

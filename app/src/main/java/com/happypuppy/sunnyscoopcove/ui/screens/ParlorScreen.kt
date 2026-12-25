@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
@@ -325,7 +324,10 @@ fun ParlorScreen(
                                 contentColor = CovePalette.WarmInk
                             )
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null)
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_undo_24),
+                                contentDescription = null
+                            )
                         }
 
                         val resetCd = stringResource(R.string.cd_reset)
@@ -577,10 +579,17 @@ private fun IngredientTray(
                         shape = RoundedCornerShape(12.dp),
                         color = CovePalette.SoftMintContainer
                     ) {
-                        Box(
+                        Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_water_drop_24),
+                                contentDescription = null,
+                                tint = CovePalette.WarmInk,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Text(
                                 text = stringResource(R.string.quick_drizzle),
                                 style = MaterialTheme.typography.labelMedium,

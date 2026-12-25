@@ -210,7 +210,8 @@ class LargeFontScaleUiTest {
             actionBounds.top >= titleBounds.bottom
         )
 
-        composeRule.onNodeWithText("50").performClick()
+        val buyAwningCd = composeRule.activity.getString(R.string.shop_buy_cd, 50)
+        composeRule.onNodeWithContentDescription(buyAwningCd).performClick()
         assertEquals("awning_mint_lagoon", boughtItemId)
 
         composeRule.onNodeWithText(flavorsTab).assertIsDisplayed().performClick()

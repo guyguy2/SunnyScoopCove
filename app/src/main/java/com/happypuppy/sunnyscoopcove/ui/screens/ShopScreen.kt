@@ -370,6 +370,7 @@ private fun ShopItemRow(
     val actionContent: @Composable () -> Unit = {
         when {
             !owned -> {
+                val buyCd = stringResource(R.string.shop_buy_cd, item.shellCost)
                 Button(
                     onClick = onBuy,
                     enabled = canAfford,
@@ -378,8 +379,16 @@ private fun ShopItemRow(
                         containerColor = CovePalette.CoralBerry,
                         contentColor = Color.White
                     ),
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = buyCd }
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
                     Text(
                         text = "${item.shellCost}",
                         fontWeight = FontWeight.Bold,
@@ -398,6 +407,14 @@ private fun ShopItemRow(
                     ),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
+                    if (isEquippedAwning) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                    }
                     Text(
                         text = stringResource(
                             if (isEquippedAwning) R.string.shop_equipped else R.string.shop_equip
@@ -417,6 +434,18 @@ private fun ShopItemRow(
                     ),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (isEnabledDecor) {
+                                R.drawable.ic_visibility_24
+                            } else {
+                                R.drawable.ic_visibility_off_24
+                            }
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
                     Text(
                         text = stringResource(
                             if (isEnabledDecor) R.string.shop_shown else R.string.shop_hidden

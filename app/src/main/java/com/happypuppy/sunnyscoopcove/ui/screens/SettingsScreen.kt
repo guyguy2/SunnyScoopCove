@@ -1,5 +1,6 @@
 package com.happypuppy.sunnyscoopcove.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,8 +29,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -146,7 +146,11 @@ fun SettingsScreen(
             ) {
                 SettingsSection(title = stringResource(R.string.settings_section_audio)) {
                     SettingsSwitchRow(
-                        icon = Icons.Rounded.PlayArrow,
+                        iconRes = if (uiState.saveState.musicEnabled) {
+                            R.drawable.ic_music_note_24
+                        } else {
+                            R.drawable.ic_music_off_24
+                        },
                         title = stringResource(R.string.settings_music),
                         subtitle = stringResource(R.string.settings_music_subtitle),
                         checked = uiState.saveState.musicEnabled,
@@ -154,7 +158,11 @@ fun SettingsScreen(
                     )
                     SettingsDivider()
                     SettingsSwitchRow(
-                        icon = Icons.Rounded.Notifications,
+                        iconRes = if (uiState.saveState.sfxEnabled) {
+                            R.drawable.ic_volume_up_24
+                        } else {
+                            R.drawable.ic_volume_off_24
+                        },
                         title = stringResource(R.string.settings_sfx),
                         subtitle = stringResource(R.string.settings_sfx_subtitle),
                         checked = uiState.saveState.sfxEnabled,
@@ -162,7 +170,11 @@ fun SettingsScreen(
                     )
                     SettingsDivider()
                     SettingsSwitchRow(
-                        icon = Icons.Rounded.Star,
+                        iconRes = if (uiState.saveState.hapticsEnabled) {
+                            R.drawable.ic_vibration_24
+                        } else {
+                            R.drawable.ic_vibration_off_24
+                        },
                         title = stringResource(R.string.settings_haptics),
                         subtitle = stringResource(R.string.settings_haptics_subtitle),
                         checked = uiState.saveState.hapticsEnabled,
@@ -334,7 +346,7 @@ internal fun SettingsDivider() {
 
 @Composable
 private fun SettingsSwitchRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -354,9 +366,9 @@ private fun SettingsSwitchRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(id = iconRes),
             contentDescription = null,
-            tint = CovePalette.SeafoamText,
+            tint = if (checked) CovePalette.SeafoamText else CovePalette.WarmInk.copy(alpha = 0.78f),
             modifier = Modifier.size(24.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -396,8 +408,9 @@ private fun SettingsSwitchRow(
 
 @Composable
 internal fun SettingsActionRow(
-    icon: ImageVector,
     title: String,
+    icon: ImageVector? = null,
+    @DrawableRes iconRes: Int? = null,
     subtitle: String? = null,
     iconTint: Color = CovePalette.SeafoamText,
     titleColor: Color = CovePalette.WarmInk,
@@ -412,12 +425,21 @@ internal fun SettingsActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(24.dp)
-        )
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+        } else if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

@@ -55,6 +55,7 @@
     <string name="shop_tab_sprinkles">Sprinkles</string>
     <string name="shop_tab_decor">Decor</string>
     <string name="shop_buy_price">%1$d shells</string>
+    <string name="shop_buy_cd">Buy for %1$d shells</string>
     <string name="shop_owned">Owned</string>
     <string name="shop_equipped">In Use</string>
     <string name="shop_equip">Use</string>

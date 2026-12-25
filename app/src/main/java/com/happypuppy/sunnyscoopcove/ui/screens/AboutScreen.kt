@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -226,7 +225,7 @@ fun AboutScreen(
                     )
                     SettingsDivider()
                     SettingsActionRow(
-                        icon = Icons.Rounded.Info,
+                        iconRes = R.drawable.ic_policy_24,
                         title = stringResource(R.string.about_privacy_policy),
                         subtitle = stringResource(R.string.about_privacy_policy_subtitle),
                         onClick = onOpenPrivacyPolicy

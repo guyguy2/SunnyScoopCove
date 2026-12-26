@@ -45,9 +45,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.happypuppy.sunnyscoopcove.R
 import com.happypuppy.sunnyscoopcove.ui.theme.CovePalette
 
@@ -68,126 +72,137 @@ fun TimeUpOverlay(
         label = "timeUpCardScale"
     )
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(CovePalette.WarmInk.copy(alpha = 0.42f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+    Dialog(
+        onDismissRequest = onBackHome,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 360.dp)
-                .fillMaxWidth()
-                .scale(cardScale),
-            shape = RoundedCornerShape(30.dp),
-            color = CovePalette.CounterCream,
-            shadowElevation = 10.dp
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(CovePalette.WarmInk.copy(alpha = 0.42f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .widthIn(max = 360.dp)
+                    .fillMaxWidth()
+                    .scale(cardScale),
+                shape = RoundedCornerShape(30.dp),
+                color = CovePalette.CounterCream,
+                shadowElevation = 10.dp
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = CovePalette.SoftBerryContainer
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Warning,
-                        contentDescription = null,
-                        tint = CovePalette.CoralBerryText,
+                    Surface(
+                        shape = CircleShape,
+                        color = CovePalette.SoftBerryContainer
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = CovePalette.CoralBerryText,
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .size(28.dp)
+                        )
+                    }
+
+                    AnimalCustomerSprite(
+                        postcardId = customerPostcardId,
+                        isHappy = false,
                         modifier = Modifier
-                            .padding(10.dp)
-                            .size(28.dp)
+                            .size(104.dp)
+                            .alpha(0.88f)
                     )
-                }
 
-                AnimalCustomerSprite(
-                    postcardId = customerPostcardId,
-                    isHappy = false,
-                    modifier = Modifier
-                        .size(104.dp)
-                        .alpha(0.88f)
-                )
-
-                Text(
-                    text = stringResource(R.string.time_up_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = CovePalette.WarmInk,
-                    textAlign = TextAlign.Center
-                )
-
-                Surface(
-                    shape = CircleShape,
-                    color = CovePalette.Sand
-                ) {
                     Text(
-                        text = stringResource(R.string.time_up_level, level),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                        color = CovePalette.WarmInk
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.time_up_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = CovePalette.WarmInk.copy(alpha = 0.82f),
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Button(
-                    onClick = onRetry,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CovePalette.TimerUrgent,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text(
-                        text = stringResource(R.string.time_up_retry),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.time_up_title),
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                TextButton(
-                    onClick = onBackHome,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.time_up_home),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = CovePalette.WarmInk,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    Surface(
+                        shape = CircleShape,
+                        color = CovePalette.Sand
+                    ) {
+                        Text(
+                            text = stringResource(R.string.time_up_level, level),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.SemiBold,
+                            color = CovePalette.WarmInk
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.time_up_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CovePalette.WarmInk.copy(alpha = 0.82f),
                         textAlign = TextAlign.Center
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CovePalette.TimerUrgent,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.time_up_retry),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onBackHome,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.time_up_home),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CovePalette.WarmInk,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

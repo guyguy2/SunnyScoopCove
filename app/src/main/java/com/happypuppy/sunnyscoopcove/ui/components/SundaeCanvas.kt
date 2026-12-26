@@ -8,7 +8,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -22,7 +24,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.happypuppy.sunnyscoopcove.R
@@ -51,25 +56,48 @@ fun drawableResForItem(itemId: String): Int? = when (itemId) {
 @Composable
 fun SundaeCanvas(
     build: SundaeBuild,
-    drizzleProgress: Float,
+    drizzleProgressProvider: () -> Float,
     drizzleEnabled: Boolean,
     celebrationNonce: Int,
     onDrizzleDragDelta: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vesselBitmaps = mapOf(
-        "vessel_waffle_cone" to ImageBitmap.imageResource(R.drawable.vessel_waffle_cone),
-        "vessel_beach_cup" to ImageBitmap.imageResource(R.drawable.vessel_beach_cup),
-        "vessel_seashell_bowl" to ImageBitmap.imageResource(R.drawable.vessel_seashell_bowl)
-    )
-    val toppingBitmaps = mapOf(
-        "topping_cherry" to ImageBitmap.imageResource(R.drawable.topping_cherry),
-        "topping_umbrella" to ImageBitmap.imageResource(R.drawable.topping_umbrella),
-        "topping_wafer_roll" to ImageBitmap.imageResource(R.drawable.topping_wafer_roll),
-        "topping_gummy_starfish" to ImageBitmap.imageResource(R.drawable.topping_gummy_starfish),
-        "topping_whipped_cloud" to ImageBitmap.imageResource(R.drawable.topping_whipped_cloud),
-        "topping_chocolate_shell" to ImageBitmap.imageResource(R.drawable.topping_chocolate_shell)
-    )
+    val resources = LocalResources.current
+    val waffleConeBitmap = ImageBitmap.imageResource(R.drawable.vessel_waffle_cone)
+    val beachCupBitmap = ImageBitmap.imageResource(R.drawable.vessel_beach_cup)
+    val seashellBowlBitmap = ImageBitmap.imageResource(R.drawable.vessel_seashell_bowl)
+    val vesselBitmaps = remember(waffleConeBitmap, beachCupBitmap, seashellBowlBitmap) {
+        mapOf(
+            "vessel_waffle_cone" to waffleConeBitmap,
+            "vessel_beach_cup" to beachCupBitmap,
+            "vessel_seashell_bowl" to seashellBowlBitmap
+        )
+    }
+    val cherryBitmap = ImageBitmap.imageResource(R.drawable.topping_cherry)
+    val umbrellaBitmap = ImageBitmap.imageResource(R.drawable.topping_umbrella)
+    val waferRollBitmap = ImageBitmap.imageResource(R.drawable.topping_wafer_roll)
+    val starfishBitmap = ImageBitmap.imageResource(R.drawable.topping_gummy_starfish)
+    val whippedCloudBitmap = ImageBitmap.imageResource(R.drawable.topping_whipped_cloud)
+    val chocoShellBitmap = ImageBitmap.imageResource(R.drawable.topping_chocolate_shell)
+    val toppingBitmaps = remember(
+        cherryBitmap,
+        umbrellaBitmap,
+        waferRollBitmap,
+        starfishBitmap,
+        whippedCloudBitmap,
+        chocoShellBitmap
+    ) {
+        mapOf(
+            "topping_cherry" to cherryBitmap,
+            "topping_umbrella" to umbrellaBitmap,
+            "topping_wafer_roll" to waferRollBitmap,
+            "topping_gummy_starfish" to starfishBitmap,
+            "topping_whipped_cloud" to whippedCloudBitmap,
+            "topping_chocolate_shell" to chocoShellBitmap
+        )
+    }
+
+    val latestOnDrizzleDragDelta by rememberUpdatedState(onDrizzleDragDelta)
 
     val scoopBounce = remember { Animatable(1f) }
     LaunchedEffect(build.scoopFlavorIds.size) {
@@ -93,19 +121,50 @@ fun SundaeCanvas(
         }
     }
 
+    val semanticsModifier = modifier.clearAndSetSemantics {
+        val parts = mutableListOf<String>()
+        build.vesselId?.let { id ->
+            parts += Catalog.itemsById[id]?.displayName ?: id
+        }
+        if (build.scoopFlavorIds.isNotEmpty()) {
+            parts += build.scoopFlavorIds.joinToString(", ") { id ->
+                Catalog.itemsById[id]?.displayName ?: id
+            }
+        }
+        build.syrupId?.let { id ->
+            val syrupName = Catalog.itemsById[id]?.displayName ?: id
+            val pct = (drizzleProgressProvider().coerceIn(0f, 1f) * 100f).roundToInt()
+            parts += "$syrupName, ${resources.getString(R.string.sundae_canvas_drizzle_cd, pct)}"
+        }
+        if (build.toppingIds.isNotEmpty()) {
+            parts += build.toppingIds.joinToString(", ") { id ->
+                Catalog.itemsById[id]?.displayName ?: id
+            }
+        }
+        build.sprinkleId?.let { id ->
+            parts += Catalog.itemsById[id]?.displayName ?: id
+        }
+        contentDescription = if (parts.isEmpty()) {
+            resources.getString(R.string.sundae_canvas_empty_cd)
+        } else {
+            resources.getString(R.string.sundae_canvas_summary_cd, parts.joinToString(", "))
+        }
+    }
+
     val gestureModifier = if (drizzleEnabled && build.syrupId != null) {
-        modifier.pointerInput(build.syrupId) {
+        semanticsModifier.pointerInput(build.syrupId) {
             detectHorizontalDragGestures { _, dragAmount ->
                 if (size.width > 0) {
-                    onDrizzleDragDelta(abs(dragAmount) / (size.width * 0.65f))
+                    latestOnDrizzleDragDelta(abs(dragAmount) / (size.width * 0.65f))
                 }
             }
         }
     } else {
-        modifier
+        semanticsModifier
     }
 
     Canvas(modifier = gestureModifier) {
+        val drizzleProgress = drizzleProgressProvider()
         val w = size.width
         val h = size.height
         val cx = w * 0.5f

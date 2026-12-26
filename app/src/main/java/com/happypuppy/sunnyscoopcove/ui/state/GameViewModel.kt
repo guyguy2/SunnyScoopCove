@@ -14,11 +14,15 @@ import com.happypuppy.sunnyscoopcove.domain.PurchaseResult
 import com.happypuppy.sunnyscoopcove.domain.SaveState
 import com.happypuppy.sunnyscoopcove.domain.SundaeBuild
 import kotlin.random.Random
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GameViewModel(
     private val saveRepository: SaveRepository = InMemorySaveRepository(),
@@ -27,6 +31,9 @@ class GameViewModel(
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    private val _drizzleProgress = MutableStateFlow(0f)
+    val drizzleProgress: StateFlow<Float> = _drizzleProgress.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -41,6 +48,27 @@ class GameViewModel(
                     orderTimeLimitSeconds = limit,
                     orderTimeRemainingSeconds = limit
                 )
+            }
+            var lastPersisted = loaded
+            try {
+                _uiState
+                    .map { it.saveState }
+                    .distinctUntilChanged()
+                    .collect { snapshot ->
+                        if (snapshot != lastPersisted) {
+                            withContext(NonCancellable) {
+                                saveRepository.save(snapshot)
+                            }
+                            lastPersisted = snapshot
+                        }
+                    }
+            } finally {
+                val latest = _uiState.value.saveState
+                if (latest != lastPersisted) {
+                    withContext(NonCancellable) {
+                        saveRepository.save(latest)
+                    }
+                }
             }
         }
     }
@@ -70,7 +98,16 @@ class GameViewModel(
     }
 
     fun startOrders() {
-        _uiState.update { state -> startOrderState(state, nextScreen = ScreenRoute.PARLOR) }
+        var started = false
+        _uiState.update { state ->
+            if (!state.isSaveLoaded) {
+                started = false
+                return@update state
+            }
+            started = true
+            startOrderState(state, nextScreen = ScreenRoute.PARLOR)
+        }
+        if (started) _drizzleProgress.value = 0f
     }
 
     fun startFreePlay() {
@@ -87,6 +124,7 @@ class GameViewModel(
                 shopNotice = null
             )
         }
+        _drizzleProgress.value = 0f
     }
 
     fun openShop() {
@@ -104,12 +142,6 @@ class GameViewModel(
                 screen = ScreenRoute.POSTCARDS,
                 selectedPostcardId = null
             )
-        }
-    }
-
-    private fun persist(nextState: SaveState) {
-        viewModelScope.launch {
-            saveRepository.save(nextState)
         }
     }
 
@@ -131,9 +163,9 @@ class GameViewModel(
 
     fun buyItem(itemId: String) {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             when (val result = ProgressionRules.purchaseItem(state.saveState, itemId)) {
                 is PurchaseResult.Success -> {
-                    persist(result.nextState)
                     state.copy(
                         saveState = result.nextState,
                         shopNotice = "Unlocked ${result.item.displayName}!"
@@ -151,22 +183,23 @@ class GameViewModel(
 
     fun equipAwning(awningId: String) {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             val next = ProgressionRules.equipAwning(state.saveState, awningId)
-            if (next != state.saveState) persist(next)
             state.copy(saveState = next)
         }
     }
 
     fun toggleDecor(decorId: String) {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             val next = ProgressionRules.toggleDecor(state.saveState, decorId)
-            if (next != state.saveState) persist(next)
             state.copy(saveState = next)
         }
     }
 
     fun openPostcardDetail(postcardId: String) {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             if (postcardId in state.saveState.unlockedPostcardIds) {
                 state.copy(selectedPostcardId = postcardId)
             } else {
@@ -219,11 +252,10 @@ class GameViewModel(
     fun tickOrderTimer(elapsedSeconds: Int = 1) {
         if (elapsedSeconds <= 0) return
         _uiState.update { state ->
-            if (!state.isTimerActive) return@update state
+            if (!state.isSaveLoaded || !state.isTimerActive) return@update state
             val remaining = (state.orderTimeRemainingSeconds - elapsedSeconds).coerceAtLeast(0)
             if (remaining == 0) {
                 val nextSave = ProgressionRules.recordTimedOutOrder(state.saveState)
-                if (nextSave != state.saveState) persist(nextSave)
                 state.copy(
                     saveState = nextSave,
                     orderTimeRemainingSeconds = 0,
@@ -236,13 +268,27 @@ class GameViewModel(
     }
 
     fun retryTimedOutOrder() {
-        _uiState.update { state -> startOrderState(state, nextScreen = ScreenRoute.PARLOR) }
+        var retried = false
+        _uiState.update { state ->
+            if (!state.isSaveLoaded) {
+                retried = false
+                return@update state
+            }
+            retried = true
+            startOrderState(state, nextScreen = ScreenRoute.PARLOR)
+        }
+        if (retried) _drizzleProgress.value = 0f
     }
 
     fun resetProgress() {
+        var didReset = false
         _uiState.update { state ->
+            if (!state.isSaveLoaded) {
+                didReset = false
+                return@update state
+            }
+            didReset = true
             val next = ProgressionRules.resetProgress(state.saveState, keepSettings = true)
-            persist(next)
             val baseDuration = LevelTimerRules.BASE_DURATION_SECONDS
             state.copy(
                 saveState = next,
@@ -257,17 +303,18 @@ class GameViewModel(
                 selectedPostcardId = null
             )
         }
+        if (didReset) _drizzleProgress.value = 0f
     }
 
     fun selectStep(step: BuilderStep) {
         _uiState.update { state ->
-            if (state.isOrderTimedOut) state else state.copy(step = step)
+            if (state.isOrderTimedOut || state.servedOutcome != null) state else state.copy(step = step)
         }
     }
 
     fun selectVessel(vesselId: String) {
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) return@update state
             val nextStep = if (state.step == BuilderStep.VESSEL) BuilderStep.SCOOPS else state.step
             state.copy(
                 build = state.build.withVessel(vesselId),
@@ -278,7 +325,7 @@ class GameViewModel(
 
     fun addScoop(flavorId: String) {
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) return@update state
             val ensuredVessel = state.build.vesselId
                 ?: Catalog.unlockedItemsInCategory(state.saveState, ItemCategory.VESSEL).firstOrNull()?.id
                 ?: Catalog.vessels.first().id
@@ -289,61 +336,69 @@ class GameViewModel(
     }
 
     fun selectSyrup(syrupId: String?) {
+        var nextDrizzle: Float? = null
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) {
+                nextDrizzle = null
+                return@update state
+            }
             if (syrupId == null) {
-                state.copy(
-                    build = state.build.withSyrup(null),
-                    drizzleProgress = 0f
-                )
+                nextDrizzle = 0f
+                state.copy(build = state.build.withSyrup(null))
             } else {
                 val changed = state.build.syrupId != syrupId
-                state.copy(
-                    build = state.build.withSyrup(syrupId),
-                    drizzleProgress = if (changed) 0.25f else state.drizzleProgress.coerceAtLeast(0.25f)
-                )
+                nextDrizzle = if (changed) 0.25f else _drizzleProgress.value.coerceAtLeast(0.25f)
+                state.copy(build = state.build.withSyrup(syrupId))
             }
         }
+        nextDrizzle?.let { _drizzleProgress.value = it }
     }
 
     fun advanceDrizzle(deltaFraction: Float) {
         if (deltaFraction <= 0f) return
-        _uiState.update { state ->
-            if (state.isOrderTimedOut || state.build.syrupId == null) return@update state
-            state.copy(drizzleProgress = (state.drizzleProgress + deltaFraction).coerceIn(0f, 1f))
-        }
+        val state = _uiState.value
+        if (state.isOrderTimedOut || state.servedOutcome != null || state.build.syrupId == null) return
+        _drizzleProgress.update { (it + deltaFraction).coerceIn(0f, 1f) }
     }
 
     fun quickDrizzle() {
+        var didDrizzle = false
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) {
+                didDrizzle = false
+                return@update state
+            }
             val targetSyrup = state.build.syrupId
                 ?: Catalog.unlockedItemsInCategory(state.saveState, ItemCategory.SYRUP).firstOrNull()?.id
-                ?: return@update state
-            state.copy(
-                build = state.build.withSyrup(targetSyrup),
-                drizzleProgress = 1f
-            )
+                ?: run {
+                    didDrizzle = false
+                    return@update state
+                }
+            didDrizzle = true
+            state.copy(build = state.build.withSyrup(targetSyrup))
         }
+        if (didDrizzle) _drizzleProgress.value = 1f
     }
 
     fun toggleTopping(toppingId: String) {
         _uiState.update { state ->
-            if (state.isOrderTimedOut) state else state.copy(build = state.build.toggleTopping(toppingId))
+            if (state.isOrderTimedOut || state.servedOutcome != null) state else state.copy(build = state.build.toggleTopping(toppingId))
         }
     }
 
     fun selectSprinkle(sprinkleId: String?) {
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) return@update state
             val next = if (state.build.sprinkleId == sprinkleId) null else sprinkleId
             state.copy(build = state.build.withSprinkle(next))
         }
     }
 
     fun undoLast() {
+        var clearedSyrup = false
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            clearedSyrup = false
+            if (state.isOrderTimedOut || state.servedOutcome != null) return@update state
             val b = state.build
             when {
                 b.toppingIds.isNotEmpty() -> state.copy(
@@ -352,10 +407,10 @@ class GameViewModel(
                 b.sprinkleId != null -> state.copy(
                     build = b.withSprinkle(null)
                 )
-                b.syrupId != null -> state.copy(
-                    build = b.withSyrup(null),
-                    drizzleProgress = 0f
-                )
+                b.syrupId != null -> {
+                    clearedSyrup = true
+                    state.copy(build = b.withSyrup(null))
+                }
                 b.scoopFlavorIds.isNotEmpty() -> state.copy(
                     build = b.popScoop()
                 )
@@ -366,28 +421,35 @@ class GameViewModel(
                 else -> state
             }
         }
+        if (clearedSyrup) _drizzleProgress.value = 0f
     }
 
     fun resetBuild() {
+        var didReset = false
         _uiState.update { state ->
-            if (state.isOrderTimedOut) return@update state
+            if (state.isOrderTimedOut || state.servedOutcome != null) {
+                didReset = false
+                return@update state
+            }
+            didReset = true
             state.copy(
                 build = SundaeBuild(),
                 step = BuilderStep.VESSEL,
                 drizzleProgress = 0f
             )
         }
+        if (didReset) _drizzleProgress.value = 0f
     }
 
     fun serveOrCelebrate() {
         _uiState.update { state ->
-            if (!state.build.canServe || state.isOrderTimedOut) return@update state
+            if (!state.isSaveLoaded || !state.build.canServe || state.isOrderTimedOut) return@update state
             if (state.mode == PlayMode.FREE_PLAY) {
                 return@update state.copy(celebrationNonce = state.celebrationNonce + 1)
             }
+            if (state.servedOutcome != null) return@update state
             val order = state.currentOrder ?: return@update state
             val outcome = ProgressionRules.recordServedOrder(state.saveState, order, state.build)
-            persist(outcome.nextState)
             state.copy(
                 saveState = outcome.nextState,
                 servedOutcome = outcome,
@@ -397,29 +459,38 @@ class GameViewModel(
     }
 
     fun nextCustomer() {
-        _uiState.update { state -> startOrderState(state) }
+        var advanced = false
+        _uiState.update { state ->
+            if (!state.isSaveLoaded) {
+                advanced = false
+                return@update state
+            }
+            advanced = true
+            startOrderState(state)
+        }
+        if (advanced) _drizzleProgress.value = 0f
     }
 
     fun toggleMusic() {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             val next = state.saveState.copy(musicEnabled = !state.saveState.musicEnabled)
-            persist(next)
             state.copy(saveState = next)
         }
     }
 
     fun toggleSfx() {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             val next = state.saveState.copy(sfxEnabled = !state.saveState.sfxEnabled)
-            persist(next)
             state.copy(saveState = next)
         }
     }
 
     fun toggleHaptics() {
         _uiState.update { state ->
+            if (!state.isSaveLoaded) return@update state
             val next = state.saveState.copy(hapticsEnabled = !state.saveState.hapticsEnabled)
-            persist(next)
             state.copy(saveState = next)
         }
     }

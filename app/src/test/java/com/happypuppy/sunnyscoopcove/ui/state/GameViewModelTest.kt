@@ -1,13 +1,18 @@
 package com.happypuppy.sunnyscoopcove.ui.state
 
 import com.happypuppy.sunnyscoopcove.data.InMemorySaveRepository
+import com.happypuppy.sunnyscoopcove.data.SaveRepository
 import com.happypuppy.sunnyscoopcove.domain.LevelTimerRules
 import com.happypuppy.sunnyscoopcove.domain.SaveState
 import kotlin.random.Random
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -52,9 +57,9 @@ class GameViewModelTest {
         vm.selectSyrup(order.syrupId)
         if (order.syrupId != null) {
             vm.advanceDrizzle(0.5f)
-            assertTrue(vm.uiState.value.drizzleProgress >= 0.75f)
+            assertTrue(vm.drizzleProgress.value >= 0.75f)
             vm.quickDrizzle()
-            assertEquals(1f, vm.uiState.value.drizzleProgress, 0.001f)
+            assertEquals(1f, vm.drizzleProgress.value, 0.001f)
         }
         order.toppingIds.forEach { vm.toggleTopping(it) }
         vm.selectSprinkle(order.sprinkleId)
@@ -94,7 +99,7 @@ class GameViewModelTest {
         assertNull(vm.uiState.value.build.sprinkleId)
         vm.undoLast()
         assertNull(vm.uiState.value.build.syrupId)
-        assertEquals(0f, vm.uiState.value.drizzleProgress, 0.001f)
+        assertEquals(0f, vm.drizzleProgress.value, 0.001f)
         vm.undoLast()
         assertTrue(vm.uiState.value.build.scoopFlavorIds.isEmpty())
         vm.undoLast()
@@ -287,5 +292,128 @@ class GameViewModelTest {
         vm.closeSettings()
         assertEquals(ScreenRoute.PARLOR, vm.uiState.value.screen)
         assertTrue(vm.uiState.value.isTimerActive)
+    }
+
+    @Test
+    fun serveOrCelebrate_ignoresDuplicateCallsWhileResultOverlayIsShowing() {
+        val repo = InMemorySaveRepository()
+        val vm = GameViewModel(saveRepository = repo, random = Random(42))
+        vm.startOrders()
+
+        val order = vm.uiState.value.currentOrder!!
+        vm.selectVessel(order.vesselId)
+        order.scoopFlavorIds.forEach { vm.addScoop(it) }
+        vm.selectSyrup(order.syrupId)
+        order.toppingIds.forEach { vm.toggleTopping(it) }
+        vm.selectSprinkle(order.sprinkleId)
+
+        vm.serveOrCelebrate()
+        val shellsAfterFirst = vm.uiState.value.saveState.seashells
+        val ordersAfterFirst = vm.uiState.value.saveState.totalOrdersServed
+        val streakAfterFirst = vm.uiState.value.saveState.currentThreeStarStreak
+
+        assertFalse(vm.uiState.value.canServeOrCelebrate)
+        vm.serveOrCelebrate()
+
+        assertEquals(shellsAfterFirst, vm.uiState.value.saveState.seashells)
+        assertEquals(ordersAfterFirst, vm.uiState.value.saveState.totalOrdersServed)
+        assertEquals(streakAfterFirst, vm.uiState.value.saveState.currentThreeStarStreak)
+        assertEquals(shellsAfterFirst, repo.current.seashells)
+    }
+
+    @Test
+    fun preLoadActions_doNotOverwritePersistedProgress() = runTest {
+        val schedulerDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(schedulerDispatcher)
+
+        val loadGate = CompletableDeferred<SaveState>()
+        val savedSnapshots = mutableListOf<SaveState>()
+        val repo = object : SaveRepository {
+            override suspend fun load(): SaveState = loadGate.await()
+            override suspend fun save(state: SaveState) {
+                savedSnapshots += state
+            }
+        }
+
+        val vm = GameViewModel(saveRepository = repo, random = Random(19))
+        assertFalse(vm.uiState.value.isSaveLoaded)
+
+        // Fire user actions before DataStore finishes loading
+        vm.toggleMusic()
+        vm.startOrders()
+        testScheduler.runCurrent()
+
+        loadGate.complete(SaveState(seashells = 120, musicEnabled = true))
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isSaveLoaded)
+        assertEquals(120, vm.uiState.value.saveState.seashells)
+        assertTrue(vm.uiState.value.saveState.musicEnabled)
+        assertTrue(
+            "Pre-load actions must not persist default SaveState over loaded data: $savedSnapshots",
+            savedSnapshots.isEmpty()
+        )
+    }
+
+    @Test
+    fun rapidMutations_persistSequentiallyWithLatestStateLast() = runTest {
+        val schedulerDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(schedulerDispatcher)
+
+        val firstWriteStarted = CompletableDeferred<Unit>()
+        val releaseFirstWrite = CompletableDeferred<Unit>()
+        val savedSnapshots = mutableListOf<SaveState>()
+        var writeCount = 0
+
+        val repo = object : SaveRepository {
+            override suspend fun load(): SaveState = SaveState(seashells = 200)
+            override suspend fun save(state: SaveState) {
+                val index = ++writeCount
+                if (index == 1) {
+                    firstWriteStarted.complete(Unit)
+                    releaseFirstWrite.await()
+                }
+                savedSnapshots += state
+            }
+        }
+
+        val vm = GameViewModel(saveRepository = repo, random = Random(23))
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isSaveLoaded)
+
+        vm.buyItem("decor_string_lights")
+        testScheduler.runCurrent()
+        firstWriteStarted.await()
+
+        // Mutate again while first write is suspended
+        vm.toggleDecor("decor_string_lights")
+        testScheduler.runCurrent()
+
+        releaseFirstWrite.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(savedSnapshots.isNotEmpty())
+        val finalPersisted = savedSnapshots.last()
+        assertTrue("decor_string_lights" in finalPersisted.unlockedItemIds)
+        assertFalse("decor_string_lights" in finalPersisted.enabledDecorIds)
+        assertEquals(vm.uiState.value.saveState, finalPersisted)
+    }
+
+    @Test
+    fun advanceDrizzle_updatesDrizzleFlowWithoutEmittingUiState() = runTest {
+        val vm = GameViewModel(random = Random(31))
+        vm.startFreePlay()
+        vm.selectVessel("vessel_waffle_cone")
+        vm.addScoop("flavor_vanilla_pearl")
+        vm.selectSyrup("syrup_berry_swirl")
+
+        val stateBeforeDrag = vm.uiState.value
+        assertEquals(0.25f, vm.drizzleProgress.value, 0.001f)
+
+        vm.advanceDrizzle(0.2f)
+        vm.advanceDrizzle(0.3f)
+
+        assertEquals(0.75f, vm.drizzleProgress.value, 0.001f)
+        assertEquals(stateBeforeDrag, vm.uiState.value)
     }
 }

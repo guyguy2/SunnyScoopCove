@@ -28,6 +28,13 @@
     <string name="step_drizzle">Syrup</string>
     <string name="step_toppings">Extras</string>
 
+    <string name="step_done_state">Completed</string>
+    <string name="item_selected_state">Selected</string>
+    <string name="item_not_selected_state">Not selected</string>
+    <string name="sundae_canvas_empty_cd">Empty sundae stand. Pick a cup to start building.</string>
+    <string name="sundae_canvas_summary_cd">Your sundae: %1$s</string>
+    <string name="sundae_canvas_drizzle_cd">syrup drizzled %1$d percent</string>
+
     <string name="free_play_badge">Free Play</string>
     <string name="scoop_counter">%1$d / %2$d</string>
     <string name="drizzle_hint">Swipe scoop or tap Drizzle</string>
@@ -39,6 +46,7 @@
     <string name="result_three_stars">Yay! Delicious!</string>
     <string name="result_two_stars">Yummy Treat!</string>
     <string name="result_one_star">Thanks, Friend!</string>
+    <string name="result_stars_cd">%1$d out of 3 stars</string>
     <string name="result_score">Score: %1$d / 100</string>
     <string name="result_shells_earned">+%1$d shells</string>
     <string name="result_perfect_bonus">Perfect! +%1$d</string>
@@ -55,7 +63,7 @@
     <string name="shop_tab_sprinkles">Sprinkles</string>
     <string name="shop_tab_decor">Decor</string>
     <string name="shop_buy_price">%1$d shells</string>
-    <string name="shop_buy_cd">Buy for %1$d shells</string>
+    <string name="shop_buy_cd">Buy %1$s for %2$d seashells</string>
     <string name="shop_owned">Owned</string>
     <string name="shop_equipped">In Use</string>
     <string name="shop_equip">Use</string>
@@ -65,6 +73,7 @@
     <string name="postcards_title">Postcard Album</string>
     <string name="postcards_count">%1$d / %2$d</string>
     <string name="postcards_locked_hint">3 stars to stamp</string>
+    <string name="postcards_locked_cd">Locked postcard. %1$s</string>
     <string name="postcards_unlock_after">Visits after %1$d orders (%2$d/%1$d)</string>
 
     <string name="settings_title">Settings</string>

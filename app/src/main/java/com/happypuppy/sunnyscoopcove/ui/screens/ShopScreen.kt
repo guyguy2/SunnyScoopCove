@@ -3,13 +3,13 @@ package com.happypuppy.sunnyscoopcove.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,7 +48,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -111,6 +115,7 @@ fun ShopScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
+                        .displayCutoutPadding()
                         .padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -140,7 +145,9 @@ fun ShopScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.shop_title),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .semantics { heading() },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = CovePalette.WarmInk,
@@ -151,7 +158,7 @@ fun ShopScreen(
 
                     val shellsCd = stringResource(R.string.hub_shells_cd, save.seashells)
                     Surface(
-                        modifier = Modifier.semantics { contentDescription = shellsCd },
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = shellsCd },
                         shape = CircleShape,
                         color = CovePalette.CounterCream.copy(alpha = 0.94f),
                         shadowElevation = 3.dp
@@ -183,7 +190,7 @@ fun ShopScreen(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(ShopTab.entries) { tab ->
+                items(ShopTab.entries, key = { it }) { tab ->
                     val selected = tab == uiState.activeShopTab
                     val label = stringResource(
                         when (tab) {
@@ -204,7 +211,11 @@ fun ShopScreen(
                                 color = if (selected) CovePalette.CoralBerry else CovePalette.CounterTrim,
                                 shape = RoundedCornerShape(16.dp)
                             )
-                            .clickable { onSelectTab(tab) },
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { onSelectTab(tab) }
+                            ),
                         shape = RoundedCornerShape(16.dp),
                         color = if (selected) CovePalette.SoftBerryContainer else Color.White
                     ) {
@@ -370,18 +381,18 @@ private fun ShopItemRow(
     val actionContent: @Composable () -> Unit = {
         when {
             !owned -> {
-                val buyCd = stringResource(R.string.shop_buy_cd, item.shellCost)
+                val buyCd = stringResource(R.string.shop_buy_cd, item.displayName, item.shellCost)
                 Button(
                     onClick = onBuy,
                     enabled = canAfford,
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = CovePalette.CoralBerry,
+                        containerColor = CovePalette.BerryAccent,
                         contentColor = Color.White
                     ),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = buyCd }
+                        .semantics(mergeDescendants = true) { contentDescription = buyCd }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Star,
@@ -392,7 +403,8 @@ private fun ShopItemRow(
                     Text(
                         text = "${item.shellCost}",
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.clearAndSetSemantics {}
                     )
                 }
             }

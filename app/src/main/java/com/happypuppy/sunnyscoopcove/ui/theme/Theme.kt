@@ -17,6 +17,7 @@ object CovePalette {
     val CounterCream = Color(0xFFFFF8EE)
     val CounterTrim = Color(0xFFE8C9A3)
     val CoralBerry = Color(0xFFFF7B89)
+    val BerryAccent = Color(0xFFC94058)
     val CoralBerryText = Color(0xFFB82E42)
     val MintSeafoam = Color(0xFF58C4B0)
     val SeafoamText = Color(0xFF1E6F61)
@@ -29,13 +30,13 @@ object CovePalette {
     val SurfaceCard = Color(0xFFFFFFFF)
 }
 
-private val SunnyScoopColorScheme = lightColorScheme(
-    primary = CovePalette.CoralBerry,
+internal val SunnyScoopColorScheme = lightColorScheme(
+    primary = CovePalette.BerryAccent,
     onPrimary = Color.White,
     primaryContainer = CovePalette.SoftBerryContainer,
     onPrimaryContainer = CovePalette.WarmInk,
     secondary = CovePalette.MintSeafoam,
-    onSecondary = Color.White,
+    onSecondary = CovePalette.WarmInk,
     secondaryContainer = CovePalette.SoftMintContainer,
     onSecondaryContainer = CovePalette.WarmInk,
     tertiary = CovePalette.ShellGold,

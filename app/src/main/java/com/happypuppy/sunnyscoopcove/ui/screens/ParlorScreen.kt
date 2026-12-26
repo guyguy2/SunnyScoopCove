@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,15 +48,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +102,8 @@ fun ParlorScreen(
     onServeOrCelebrate: () -> Unit,
     onNextCustomer: () -> Unit,
     onRetryTimedOutOrder: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    drizzleProgressProvider: () -> Float = { uiState.drizzleProgress }
 ) {
     val isOrders = uiState.mode == PlayMode.ORDERS
     val order = uiState.currentOrder
@@ -111,12 +120,11 @@ fun ParlorScreen(
                 .fillMaxSize()
         ) {
             // Upper animated seaside scene + customer + order bubble + sundae canvas
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.56f)
             ) {
-                val sceneHeight = maxHeight
                 SeasideSceneCanvas(
                     equippedAwningId = uiState.saveState.equippedAwningId,
                     enabledDecorIds = uiState.saveState.enabledDecorIds,
@@ -124,156 +132,194 @@ fun ParlorScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Top floating bar + scaling level timer bar (Orders mode)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Top floating bar + scaling level timer bar (Orders mode)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val backCd = stringResource(R.string.cd_back_home)
-                        FilledTonalIconButton(
-                            onClick = onBackHome,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .semantics { contentDescription = backCd },
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
-                                contentColor = CovePalette.WarmInk
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = null
-                            )
-                        }
-
                         Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isOrders) {
-                                val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f, fill = false)
-                                        .semantics { contentDescription = shellsCd },
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = CovePalette.CounterCream.copy(alpha = 0.94f),
-                                    shadowElevation = 3.dp
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Star,
-                                            contentDescription = null,
-                                            tint = CovePalette.ShellGold,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Text(
-                                            text = uiState.saveState.seashells.toString(),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            fontWeight = FontWeight.Bold,
-                                            color = CovePalette.WarmInk
-                                        )
-                                    }
-                                }
-                            } else {
-                                Surface(
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
-                                    shadowElevation = 3.dp
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.free_play_badge),
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = CovePalette.WarmInk,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-
-                            val settingsCd = stringResource(R.string.hub_settings_cd)
+                            val backCd = stringResource(R.string.cd_back_home)
                             FilledTonalIconButton(
-                                onClick = onOpenSettings,
+                                onClick = onBackHome,
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .semantics { contentDescription = settingsCd },
+                                    .semantics { contentDescription = backCd },
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
                                     contentColor = CovePalette.WarmInk
                                 )
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Settings,
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = null
                                 )
                             }
+
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isOrders) {
+                                    val shellsCd = stringResource(R.string.hub_shells_cd, uiState.saveState.seashells)
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f, fill = false)
+                                            .clearAndSetSemantics { contentDescription = shellsCd },
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = CovePalette.CounterCream.copy(alpha = 0.94f),
+                                        shadowElevation = 3.dp
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Star,
+                                                contentDescription = null,
+                                                tint = CovePalette.ShellGold,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = uiState.saveState.seashells.toString(),
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                fontWeight = FontWeight.Bold,
+                                                color = CovePalette.WarmInk
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Surface(
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = CovePalette.SoftMintContainer.copy(alpha = 0.96f),
+                                        shadowElevation = 3.dp
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.free_play_badge),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CovePalette.WarmInk,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+
+                                val settingsCd = stringResource(R.string.hub_settings_cd)
+                                FilledTonalIconButton(
+                                    onClick = onOpenSettings,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .semantics { contentDescription = settingsCd },
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = CovePalette.CounterCream.copy(alpha = 0.92f),
+                                        contentColor = CovePalette.WarmInk
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Settings,
+                                        contentDescription = null
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isOrders) {
+                            OrderTimerBar(
+                                level = uiState.orderLevel,
+                                remainingSeconds = uiState.orderTimeRemainingSeconds,
+                                fraction = uiState.orderTimerFraction,
+                                isLowTime = uiState.isOrderTimerLow
+                            )
                         }
                     }
 
-                    if (isOrders) {
-                        OrderTimerBar(
-                            level = uiState.orderLevel,
-                            remainingSeconds = uiState.orderTimeRemainingSeconds,
-                            fraction = uiState.orderTimerFraction,
-                            isLowTime = uiState.isOrderTimerLow
-                        )
-                    }
-                }
-
-                // Animal customer behind counter (Orders mode) + picture order bubble
-                if (isOrders && order != null) {
-                    Row(
+                    // Stage: non-overlapping customer + OrderBubble (left) and SundaeCanvas (right)
+                    BoxWithConstraints(
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 10.dp, bottom = sceneHeight * 0.22f),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .fillMaxWidth()
+                            .weight(1f)
                     ) {
-                        AnimalCustomerSprite(
-                            postcardId = order.customerPostcardId,
-                            isHappy = uiState.isResultShowing,
-                            modifier = Modifier.size(136.dp)
-                        )
-                        OrderBubble(
-                            order = order,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
+                        val stageHeight = maxHeight
+                        if (isOrders && order != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(0.52f)
+                                        .fillMaxHeight()
+                                ) {
+                                    val customerSize = (stageHeight * 0.42f).coerceIn(72.dp, 118.dp)
+                                    AnimalCustomerSprite(
+                                        postcardId = order.customerPostcardId,
+                                        isHappy = uiState.isResultShowing,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(bottom = (stageHeight * 0.12f).coerceAtLeast(8.dp))
+                                            .size(customerSize)
+                                    )
+                                    OrderBubble(
+                                        order = order,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(top = 2.dp)
+                                            .testTag("order_bubble")
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(0.48f)
+                                        .fillMaxHeight(),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    SundaeCanvas(
+                                        build = uiState.build,
+                                        drizzleProgressProvider = drizzleProgressProvider,
+                                        drizzleEnabled = uiState.step == BuilderStep.DRIZZLE,
+                                        celebrationNonce = uiState.celebrationNonce,
+                                        onDrizzleDragDelta = onDrizzleDragDelta,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(minOf(250.dp, stageHeight * 0.94f))
+                                            .testTag("sundae_canvas")
+                                    )
+                                }
+                            }
+                        } else {
+                            SundaeCanvas(
+                                build = uiState.build,
+                                drizzleProgressProvider = drizzleProgressProvider,
+                                drizzleEnabled = uiState.step == BuilderStep.DRIZZLE,
+                                celebrationNonce = uiState.celebrationNonce,
+                                onDrizzleDragDelta = onDrizzleDragDelta,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 8.dp)
+                                    .fillMaxWidth(0.72f)
+                                    .height(minOf(250.dp, stageHeight * 0.94f))
+                                    .testTag("sundae_canvas")
+                            )
+                        }
                     }
                 }
-
-                // Towering live Sundae Builder Canvas on the counter
-                SundaeCanvas(
-                    build = uiState.build,
-                    drizzleProgress = uiState.drizzleProgress,
-                    drizzleEnabled = uiState.step == BuilderStep.DRIZZLE,
-                    celebrationNonce = uiState.celebrationNonce,
-                    onDrizzleDragDelta = onDrizzleDragDelta,
-                    modifier = Modifier
-                        .align(if (isOrders) Alignment.BottomEnd else Alignment.BottomCenter)
-                        .padding(
-                            end = if (isOrders) 18.dp else 0.dp,
-                            bottom = 8.dp
-                        )
-                        .fillMaxWidth(if (isOrders) 0.48f else 0.72f)
-                        .height(minOf(250.dp, sceneHeight * 0.62f))
-                )
             }
 
             // Middle step rail + action buttons
@@ -296,7 +342,9 @@ fun ParlorScreen(
                     )
 
                     IngredientTray(
-                        uiState = uiState,
+                        step = uiState.step,
+                        unlockedItemIds = uiState.saveState.unlockedItemIds,
+                        build = uiState.build,
                         onSelectVessel = onSelectVessel,
                         onAddScoop = onAddScoop,
                         onSelectSyrup = onSelectSyrup,
@@ -358,8 +406,8 @@ fun ParlorScreen(
                                 .semantics { contentDescription = serveCd },
                             shape = RoundedCornerShape(22.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isOrders) CovePalette.CoralBerry else CovePalette.MintSeafoam,
-                                contentColor = Color.White
+                                containerColor = if (isOrders) CovePalette.BerryAccent else CovePalette.MintSeafoam,
+                                contentColor = if (isOrders) Color.White else CovePalette.WarmInk
                             )
                         ) {
                             Icon(
@@ -462,13 +510,23 @@ private fun StepChip(
     val largeFont = LocalDensity.current.fontScale >= 1.5f
     val bg = if (selected) CovePalette.SoftBerryContainer else CovePalette.Sand.copy(alpha = 0.6f)
     val border = if (selected) CovePalette.CoralBerry else Color.Transparent
+    val doneState = stringResource(R.string.step_done_state)
 
     Surface(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
             .border(2.dp, border, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .semantics {
+                if (done) {
+                    stateDescription = doneState
+                }
+            },
         shape = RoundedCornerShape(16.dp),
         color = bg
     ) {
@@ -501,7 +559,9 @@ private fun StepChip(
 
 @Composable
 private fun IngredientTray(
-    uiState: GameUiState,
+    step: BuilderStep,
+    unlockedItemIds: Set<String>,
+    build: SundaeBuild,
     onSelectVessel: (String) -> Unit,
     onAddScoop: (String) -> Unit,
     onSelectSyrup: (String?) -> Unit,
@@ -509,8 +569,6 @@ private fun IngredientTray(
     onToggleTopping: (String) -> Unit,
     onSelectSprinkle: (String?) -> Unit
 ) {
-    val save = uiState.saveState
-    val build = uiState.build
     val largeFont = LocalDensity.current.fontScale >= 1.5f
 
     Column(
@@ -519,9 +577,11 @@ private fun IngredientTray(
             .heightIn(min = 142.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        when (uiState.step) {
+        when (step) {
             BuilderStep.VESSEL -> {
-                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.VESSEL)
+                val items = remember(unlockedItemIds) {
+                    Catalog.vessels.filter { it.id in unlockedItemIds }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -552,7 +612,9 @@ private fun IngredientTray(
                         color = CovePalette.WarmInk.copy(alpha = 0.78f)
                     )
                 }
-                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.FLAVOR)
+                val items = remember(unlockedItemIds) {
+                    Catalog.flavors.filter { it.id in unlockedItemIds }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -572,9 +634,10 @@ private fun IngredientTray(
                     val qdCd = stringResource(R.string.cd_quick_drizzle)
                     Surface(
                         modifier = Modifier
+                            .widthIn(min = 48.dp)
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onQuickDrizzle)
+                            .clickable(role = Role.Button, onClick = onQuickDrizzle)
                             .semantics { contentDescription = qdCd },
                         shape = RoundedCornerShape(12.dp),
                         color = CovePalette.SoftMintContainer
@@ -630,7 +693,9 @@ private fun IngredientTray(
                         quickDrizzleButton()
                     }
                 }
-                val items = Catalog.unlockedItemsInCategory(save, ItemCategory.SYRUP)
+                val items = remember(unlockedItemIds) {
+                    Catalog.syrups.filter { it.id in unlockedItemIds }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -651,8 +716,12 @@ private fun IngredientTray(
                 }
             }
             BuilderStep.TOPPINGS -> {
-                val toppings = Catalog.unlockedItemsInCategory(save, ItemCategory.TOPPING)
-                val sprinkles = Catalog.unlockedItemsInCategory(save, ItemCategory.SPRINKLE)
+                val toppings = remember(unlockedItemIds) {
+                    Catalog.toppings.filter { it.id in unlockedItemIds }
+                }
+                val sprinkles = remember(unlockedItemIds) {
+                    Catalog.sprinkles.filter { it.id in unlockedItemIds }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -689,6 +758,9 @@ private fun IngredientCard(
     val largeFont = LocalDensity.current.fontScale >= 1.5f
     val swatchColor = Color(item.colorHex ?: 0xFFFFF6E5)
     val shortName = friendlyShortName(item)
+    val selectedStateText = stringResource(
+        if (selected) R.string.item_selected_state else R.string.item_not_selected_state
+    )
 
     Surface(
         modifier = Modifier
@@ -703,7 +775,10 @@ private fun IngredientCard(
                 color = if (selected) CovePalette.CoralBerry else CovePalette.CounterTrim,
                 shape = RoundedCornerShape(20.dp)
             )
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics {
+                stateDescription = selectedStateText
+            },
         shape = RoundedCornerShape(20.dp),
         color = if (enabled) Color.White else CovePalette.Sand.copy(alpha = 0.5f)
     ) {
@@ -789,6 +864,9 @@ private fun NoneIngredientCard(
     onClick: () -> Unit
 ) {
     val largeFont = LocalDensity.current.fontScale >= 1.5f
+    val selectedStateText = stringResource(
+        if (selected) R.string.item_selected_state else R.string.item_not_selected_state
+    )
     Surface(
         modifier = Modifier
             .widthIn(
@@ -802,7 +880,10 @@ private fun NoneIngredientCard(
                 color = if (selected) CovePalette.CoralBerry else CovePalette.CounterTrim,
                 shape = RoundedCornerShape(20.dp)
             )
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                stateDescription = selectedStateText
+            },
         shape = RoundedCornerShape(20.dp),
         color = Color.White
     ) {

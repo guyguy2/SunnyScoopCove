@@ -58,7 +58,7 @@ data class GameUiState(
     val shopNotice: String? = null
 ) {
     val canServeOrCelebrate: Boolean
-        get() = build.canServe && !isOrderTimedOut
+        get() = build.canServe && !isOrderTimedOut && servedOutcome == null
 
     val isResultShowing: Boolean
         get() = servedOutcome != null

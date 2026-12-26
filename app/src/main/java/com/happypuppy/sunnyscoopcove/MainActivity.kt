@@ -1,8 +1,10 @@
 package com.happypuppy.sunnyscoopcove
 
 import android.content.ActivityNotFoundException
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,13 +44,24 @@ class MainActivity : ComponentActivity() {
     private var lastDrizzleSoundAtMs = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { !gameViewModel.uiState.value.isSaveLoaded }
         audioManager = CoveAudioManager(applicationContext)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                AndroidColor.TRANSPARENT,
+                AndroidColor.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                AndroidColor.TRANSPARENT,
+                AndroidColor.TRANSPARENT
+            )
+        )
         setContent {
             SunnyScoopCoveTheme {
                 val uiState by gameViewModel.uiState.collectAsState()
+                val drizzleProgressState = gameViewModel.drizzleProgress.collectAsState()
                 val rateUnavailableText = stringResource(R.string.settings_rate_unavailable)
                 var rateUnavailableMessage by remember { mutableStateOf<String?>(null) }
                 var pendingGatedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -91,7 +104,12 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                BackHandler(enabled = uiState.screen != ScreenRoute.HUB) {
+                BackHandler(enabled = uiState.selectedPostcardId != null) {
+                    audioManager.play(CoveSfx.TAP)
+                    gameViewModel.closePostcardDetail()
+                }
+
+                BackHandler(enabled = uiState.screen != ScreenRoute.HUB && uiState.selectedPostcardId == null) {
                     audioManager.play(CoveSfx.TAP)
                     when (uiState.screen) {
                         ScreenRoute.ABOUT -> {
@@ -102,7 +120,13 @@ class MainActivity : ComponentActivity() {
                             rateUnavailableMessage = null
                             gameViewModel.closeSettings()
                         }
-                        ScreenRoute.PARLOR,
+                        ScreenRoute.PARLOR -> {
+                            if (uiState.servedOutcome != null) {
+                                gameViewModel.nextCustomer()
+                            } else {
+                                gameViewModel.returnToHub()
+                            }
+                        }
                         ScreenRoute.SHOP,
                         ScreenRoute.POSTCARDS -> gameViewModel.returnToHub()
                         ScreenRoute.HUB -> Unit
@@ -123,15 +147,18 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(
+                    uiState.isSaveLoaded,
                     uiState.saveState.musicEnabled,
                     uiState.saveState.sfxEnabled,
                     uiState.saveState.hapticsEnabled
                 ) {
-                    audioManager.applySettings(
-                        music = uiState.saveState.musicEnabled,
-                        sfx = uiState.saveState.sfxEnabled,
-                        haptics = uiState.saveState.hapticsEnabled
-                    )
+                    if (uiState.isSaveLoaded) {
+                        audioManager.applySettings(
+                            music = uiState.saveState.musicEnabled,
+                            sfx = uiState.saveState.sfxEnabled,
+                            haptics = uiState.saveState.hapticsEnabled
+                        )
+                    }
                 }
 
                 LaunchedEffect(uiState.servedOutcome) {
@@ -243,7 +270,8 @@ class MainActivity : ComponentActivity() {
                             onRetryTimedOutOrder = {
                                 audioManager.play(CoveSfx.TAP, haptic = true)
                                 gameViewModel.retryTimedOutOrder()
-                            }
+                            },
+                            drizzleProgressProvider = { drizzleProgressState.value }
                         )
                         ScreenRoute.SHOP -> ShopScreen(
                             uiState = uiState,

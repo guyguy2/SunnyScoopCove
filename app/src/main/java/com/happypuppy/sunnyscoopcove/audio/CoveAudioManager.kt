@@ -2,11 +2,14 @@ package com.happypuppy.sunnyscoopcove.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import com.happypuppy.sunnyscoopcove.R
+import java.util.concurrent.ConcurrentHashMap
 
 enum class CoveSfx {
     TAP,
@@ -20,17 +23,110 @@ enum class CoveSfx {
     UNLOCK
 }
 
+internal enum class MusicFocusState {
+    NONE,
+    GAINED,
+    DUCKED,
+    LOST
+}
+
+/**
+ * Pure state machine governing BGM playback gating (cold-start settings load,
+ * lifecycle resume/pause, and Android Audio Focus).
+ */
+internal class CoveMusicPlaybackState {
+    var hasAppliedSettings: Boolean = false
+        private set
+    var musicEnabled: Boolean = false
+        private set
+    var isResumed: Boolean = false
+        private set
+    var focusState: MusicFocusState = MusicFocusState.NONE
+        private set
+
+    val wantsMusic: Boolean
+        get() = hasAppliedSettings && musicEnabled && isResumed
+
+    val shouldRequestAudioFocus: Boolean
+        get() = wantsMusic && (focusState == MusicFocusState.NONE || focusState == MusicFocusState.LOST)
+
+    val shouldPlayAudio: Boolean
+        get() = wantsMusic && (focusState == MusicFocusState.GAINED || focusState == MusicFocusState.DUCKED)
+
+    val targetVolume: Float
+        get() = if (focusState == MusicFocusState.DUCKED) DUCKED_BGM_VOLUME else FULL_BGM_VOLUME
+
+    fun applySettings(music: Boolean) {
+        hasAppliedSettings = true
+        musicEnabled = music
+    }
+
+    fun setResumed(resumed: Boolean) {
+        isResumed = resumed
+        if (!resumed) {
+            focusState = MusicFocusState.NONE
+        }
+    }
+
+    fun onFocusRequestResult(granted: Boolean) {
+        focusState = if (granted) MusicFocusState.GAINED else MusicFocusState.LOST
+    }
+
+    fun onAudioFocusChange(focusChange: Int) {
+        focusState = when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> MusicFocusState.GAINED
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> MusicFocusState.DUCKED
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> MusicFocusState.LOST
+            else -> focusState
+        }
+    }
+
+    fun onFocusAbandoned() {
+        focusState = MusicFocusState.NONE
+    }
+
+    companion object {
+        const val FULL_BGM_VOLUME = 0.45f
+        const val DUCKED_BGM_VOLUME = 0.15f
+    }
+}
+
 class CoveAudioManager(private val context: Context) {
     private val soundPool: SoundPool
     private val soundIds = mutableMapOf<CoveSfx, Int>()
+    private val loadedSoundIds = ConcurrentHashMap.newKeySet<Int>()
     private var bgmPlayer: MediaPlayer? = null
+    private var isBgmPrepared = false
+    private var isBgmPreparing = false
+    private var isReleased = false
+
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
         ?.defaultVibrator
 
-    private var musicEnabled = true
+    private val bgmAttributes: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+
+    private val musicState = CoveMusicPlaybackState()
     private var sfxEnabled = true
     private var hapticsEnabled = true
-    private var isResumed = false
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        musicState.onAudioFocusChange(focusChange)
+        applyBgmPlaybackState()
+    }
+
+    private val audioFocusRequest: AudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(bgmAttributes)
+        .setAcceptsDelayedFocusGain(true)
+        .setWillPauseWhenDucked(false)
+        .setOnAudioFocusChangeListener(audioFocusChangeListener)
+        .build()
+
+    private var hasRequestedFocus = false
 
     init {
         val attrs = AudioAttributes.Builder()
@@ -41,6 +137,11 @@ class CoveAudioManager(private val context: Context) {
             .setMaxStreams(6)
             .setAudioAttributes(attrs)
             .build()
+        soundPool.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) {
+                loadedSoundIds.add(sampleId)
+            }
+        }
 
         soundIds[CoveSfx.TAP] = soundPool.load(context, R.raw.sfx_tap, 1)
         soundIds[CoveSfx.SCOOP] = soundPool.load(context, R.raw.sfx_scoop, 1)
@@ -54,26 +155,34 @@ class CoveAudioManager(private val context: Context) {
     }
 
     fun applySettings(music: Boolean, sfx: Boolean, haptics: Boolean) {
-        musicEnabled = music
+        musicState.applySettings(music)
         sfxEnabled = sfx
         hapticsEnabled = haptics
         updateMusicPlayback()
     }
 
     fun onResume() {
-        isResumed = true
+        musicState.setResumed(true)
         updateMusicPlayback()
     }
 
     fun onPause() {
-        isResumed = false
-        runCatching { bgmPlayer?.pause() }
+        musicState.setResumed(false)
+        abandonAudioFocus()
+        runCatching {
+            if (isBgmPrepared && bgmPlayer?.isPlaying == true) {
+                bgmPlayer?.pause()
+            }
+        }
     }
 
     fun play(sfx: CoveSfx, rate: Float = 1f, haptic: Boolean = false) {
+        if (isReleased) return
         if (sfxEnabled) {
             soundIds[sfx]?.let { id ->
-                soundPool.play(id, 1f, 1f, 1, 0, rate.coerceIn(0.5f, 2f))
+                if (id in loadedSoundIds) {
+                    soundPool.play(id, 1f, 1f, 1, 0, rate.coerceIn(0.5f, 2f))
+                }
             }
         }
         if (haptic && hapticsEnabled) {
@@ -86,31 +195,107 @@ class CoveAudioManager(private val context: Context) {
     }
 
     private fun updateMusicPlayback() {
-        if (musicEnabled && isResumed) {
-            val player = bgmPlayer ?: MediaPlayer.create(context, R.raw.bgm_sunny_cove)?.apply {
-                isLooping = true
-                setVolume(0.45f, 0.45f)
-            }.also { bgmPlayer = it }
+        if (isReleased) return
+        if (musicState.wantsMusic) {
+            if (musicState.shouldRequestAudioFocus) {
+                val manager = audioManager
+                val granted = if (manager == null) {
+                    true
+                } else {
+                    hasRequestedFocus = true
+                    manager.requestAudioFocus(audioFocusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                }
+                musicState.onFocusRequestResult(granted)
+            }
+            if (musicState.shouldPlayAudio) {
+                ensureBgmPlayerPreparing()
+            }
+            applyBgmPlaybackState()
+        } else {
+            abandonAudioFocus()
+            applyBgmPlaybackState()
+        }
+    }
+
+    private fun ensureBgmPlayerPreparing() {
+        if (bgmPlayer != null || isBgmPreparing || isReleased) return
+        val player = MediaPlayer()
+        val configured = runCatching {
+            player.setAudioAttributes(bgmAttributes)
+            context.resources.openRawResourceFd(R.raw.bgm_sunny_cove).use { afd ->
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
+            player.isLooping = true
+            val vol = musicState.targetVolume
+            player.setVolume(vol, vol)
+            player.setOnPreparedListener { mp ->
+                isBgmPrepared = true
+                isBgmPreparing = false
+                if (isReleased || bgmPlayer !== mp) {
+                    runCatching { mp.release() }
+                    return@setOnPreparedListener
+                }
+                applyBgmPlaybackState()
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                isBgmPrepared = false
+                isBgmPreparing = false
+                if (bgmPlayer === mp) {
+                    bgmPlayer = null
+                }
+                runCatching { mp.release() }
+                true
+            }
+            isBgmPrepared = false
+            isBgmPreparing = true
+            bgmPlayer = player
+            player.prepareAsync()
+        }.isSuccess
+        if (!configured) {
+            isBgmPrepared = false
+            isBgmPreparing = false
+            bgmPlayer = null
+            runCatching { player.release() }
+        }
+    }
+
+    private fun applyBgmPlaybackState() {
+        val player = bgmPlayer ?: return
+        if (!isBgmPrepared || isReleased) return
+        if (musicState.shouldPlayAudio) {
+            val vol = musicState.targetVolume
             runCatching {
-                if (player != null && !player.isPlaying) {
+                player.setVolume(vol, vol)
+                if (!player.isPlaying) {
                     player.start()
                 }
             }
         } else {
             runCatching {
-                if (bgmPlayer?.isPlaying == true) {
-                    bgmPlayer?.pause()
+                if (player.isPlaying) {
+                    player.pause()
                 }
             }
         }
     }
 
-    fun release() {
-        runCatching {
-            bgmPlayer?.stop()
-            bgmPlayer?.release()
+    private fun abandonAudioFocus() {
+        if (hasRequestedFocus) {
+            hasRequestedFocus = false
+            runCatching { audioManager?.abandonAudioFocusRequest(audioFocusRequest) }
         }
+        musicState.onFocusAbandoned()
+    }
+
+    fun release() {
+        isReleased = true
+        abandonAudioFocus()
+        val player = bgmPlayer
         bgmPlayer = null
-        soundPool.release()
+        isBgmPrepared = false
+        isBgmPreparing = false
+        runCatching { player?.release() }
+        loadedSoundIds.clear()
+        runCatching { soundPool.release() }
     }
 }

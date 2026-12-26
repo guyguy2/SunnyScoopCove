@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,11 +50,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.happypuppy.sunnyscoopcove.R
 import com.happypuppy.sunnyscoopcove.domain.Catalog
 import com.happypuppy.sunnyscoopcove.domain.CustomerPostcard
@@ -85,6 +91,7 @@ fun PostcardsScreen(
                 .widthIn(max = 520.dp)
                 .fillMaxSize()
                 .statusBarsPadding()
+                .displayCutoutPadding()
                 .navigationBarsPadding()
         ) {
             // Top bar
@@ -111,7 +118,9 @@ fun PostcardsScreen(
 
                 Text(
                     text = stringResource(R.string.postcards_title),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = CovePalette.WarmInk,
@@ -159,86 +168,97 @@ fun PostcardsScreen(
         // Zoomed detail modal for unlocked postcard
         val selected = uiState.selectedPostcardId?.let { Catalog.postcardsById[it] }
         if (selected != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(CovePalette.WarmInk.copy(alpha = 0.42f)),
-                contentAlignment = Alignment.Center
+            Dialog(
+                onDismissRequest = onDismissDetail,
+                properties = DialogProperties(
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = true,
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismissDetail
-                        )
-                )
-                Surface(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(24.dp)
-                        .widthIn(max = 360.dp)
-                        .fillMaxWidth()
-                        .pointerInput(Unit) { detectTapGestures {} },
-                    shape = RoundedCornerShape(28.dp),
-                    color = Color.White,
-                    shadowElevation = 12.dp
+                        .background(CovePalette.WarmInk.copy(alpha = 0.42f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onDismissDetail
+                            )
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(24.dp)
+                            .widthIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .pointerInput(Unit) { detectTapGestures {} },
+                        shape = RoundedCornerShape(28.dp),
+                        color = Color.White,
+                        shadowElevation = 12.dp
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            val closeCd = stringResource(R.string.cd_close)
-                            FilledTonalIconButton(
-                                onClick = onDismissDetail,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .semantics { contentDescription = closeCd },
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = CovePalette.Sand,
-                                    contentColor = CovePalette.WarmInk
-                                )
-                            ) {
-                                Icon(Icons.Rounded.Close, contentDescription = null)
-                            }
-                        }
-
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 210.dp)
-                                .background(CovePalette.SkyTop, RoundedCornerShape(20.dp)),
-                            contentAlignment = Alignment.BottomCenter
+                                .verticalScroll(rememberScrollState())
+                                .padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            AnimalCustomerSprite(
-                                postcardId = selected.id,
-                                isHappy = true,
-                                modifier = Modifier.size(180.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                val closeCd = stringResource(R.string.cd_close)
+                                FilledTonalIconButton(
+                                    onClick = onDismissDetail,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .semantics { contentDescription = closeCd },
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = CovePalette.Sand,
+                                        contentColor = CovePalette.WarmInk
+                                    )
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = null)
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 210.dp)
+                                    .background(CovePalette.SkyTop, RoundedCornerShape(20.dp)),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                AnimalCustomerSprite(
+                                    postcardId = selected.id,
+                                    isHappy = true,
+                                    modifier = Modifier.size(180.dp)
+                                )
+                            }
+
+                            Text(
+                                text = selected.displayName,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = CovePalette.WarmInk,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = selected.shortBio,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = CovePalette.WarmInk.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center
                             )
                         }
-
-                        Text(
-                            text = selected.displayName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = CovePalette.WarmInk,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = selected.shortBio,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = CovePalette.WarmInk.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             }
@@ -255,12 +275,33 @@ private fun PolaroidPostcardTile(
     largeFont: Boolean,
     onClick: () -> Unit
 ) {
+    val lockedHint = if (totalOrdersServed < postcard.unlockAfterOrders) {
+        stringResource(
+            R.string.postcards_unlock_after,
+            postcard.unlockAfterOrders,
+            totalOrdersServed
+        )
+    } else {
+        stringResource(R.string.postcards_locked_hint)
+    }
+    val lockedCd = stringResource(R.string.postcards_locked_cd, lockedHint)
+
+    val tileModifier = Modifier
+        .fillMaxWidth()
+        .rotate(tiltDegrees)
+        .clip(RoundedCornerShape(18.dp))
+        .then(
+            if (unlocked) {
+                Modifier.clickable(enabled = true, role = Role.Button, onClick = onClick)
+            } else {
+                Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = lockedCd
+                }
+            }
+        )
+
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .rotate(tiltDegrees)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(enabled = unlocked, onClick = onClick),
+        modifier = tileModifier,
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         shadowElevation = 4.dp
@@ -311,15 +352,7 @@ private fun PolaroidPostcardTile(
                             modifier = Modifier.size(30.dp)
                         )
                         Text(
-                            text = if (totalOrdersServed < postcard.unlockAfterOrders) {
-                                stringResource(
-                                    R.string.postcards_unlock_after,
-                                    postcard.unlockAfterOrders,
-                                    totalOrdersServed
-                                )
-                            } else {
-                                stringResource(R.string.postcards_locked_hint)
-                            },
+                            text = lockedHint,
                             style = MaterialTheme.typography.labelMedium,
                             color = CovePalette.WarmInk,
                             textAlign = TextAlign.Center
@@ -334,7 +367,8 @@ private fun PolaroidPostcardTile(
                 fontWeight = FontWeight.Bold,
                 color = CovePalette.WarmInk,
                 textAlign = TextAlign.Center,
-                maxLines = if (largeFont) Int.MAX_VALUE else 2
+                maxLines = if (largeFont) Int.MAX_VALUE else 2,
+                modifier = if (unlocked) Modifier else Modifier.clearAndSetSemantics {}
             )
         }
     }

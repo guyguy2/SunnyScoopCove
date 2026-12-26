@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +43,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.happypuppy.sunnyscoopcove.R
 import com.happypuppy.sunnyscoopcove.domain.Catalog
 import com.happypuppy.sunnyscoopcove.domain.ServedOrderOutcome
@@ -71,126 +79,145 @@ fun OrderResultOverlay(
         else -> stringResource(R.string.result_one_star)
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(CovePalette.WarmInk.copy(alpha = 0.32f))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+    val starsCd = stringResource(R.string.result_stars_cd, outcome.score.stars)
+
+    Dialog(
+        onDismissRequest = onNextCustomer,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 360.dp)
-                .fillMaxWidth()
-                .scale(cardScale),
-            shape = RoundedCornerShape(30.dp),
-            color = CovePalette.CounterCream,
-            shadowElevation = 10.dp
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(CovePalette.WarmInk.copy(alpha = 0.32f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .widthIn(max = 360.dp)
+                    .fillMaxWidth()
+                    .scale(cardScale),
+                shape = RoundedCornerShape(30.dp),
+                color = CovePalette.CounterCream,
+                shadowElevation = 10.dp
             ) {
-                AnimalCustomerSprite(
-                    postcardId = customerPostcardId,
-                    isHappy = true,
-                    modifier = Modifier.size(116.dp)
-                )
-
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = CovePalette.WarmInk,
-                    textAlign = TextAlign.Center
-                )
-
-                // Stars row
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    for (i in 1..3) {
-                        val lit = i <= outcome.score.stars
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = if (lit) CovePalette.ShellGold else CovePalette.CounterTrim.copy(alpha = 0.55f),
-                            modifier = Modifier.size(if (lit) 44.dp else 38.dp)
-                        )
-                    }
-                }
+                    AnimalCustomerSprite(
+                        postcardId = customerPostcardId,
+                        isHappy = true,
+                        modifier = Modifier.size(116.dp)
+                    )
 
-                Text(
-                    text = stringResource(R.string.result_score, outcome.score.totalScore),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = CovePalette.WarmInk.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
-
-                // Payout chip
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = CovePalette.SoftMintContainer
-                ) {
                     Text(
-                        text = stringResource(R.string.result_shells_earned, outcome.totalShellsEarned),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = headline,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = CovePalette.WarmInk,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() }
                     )
-                }
 
-                // Bonus badges
-                if (outcome.score.perfectBonus > 0) {
-                    BonusBadge(stringResource(R.string.result_perfect_bonus, outcome.score.perfectBonus))
-                }
-                if (outcome.streakBonusShells > 0) {
-                    BonusBadge(stringResource(R.string.result_streak_bonus, outcome.streakBonusShells))
-                }
-                if (outcome.unlockedPostcardId != null) {
-                    val cardName = Catalog.postcardsById[outcome.unlockedPostcardId]?.displayName
-                        ?: outcome.unlockedPostcardId
-                    BonusBadge(
-                        text = stringResource(R.string.result_new_postcard, cardName),
-                        color = CovePalette.SoftBerryContainer
-                    )
-                } else if (outcome.postcardBonusShells > 0) {
-                    BonusBadge(stringResource(R.string.result_duplicate_bonus, outcome.postcardBonusShells))
-                }
+                    // Stars row
+                    Row(
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = starsCd },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        for (i in 1..3) {
+                            val lit = i <= outcome.score.stars
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = if (lit) CovePalette.ShellGold else CovePalette.CounterTrim.copy(alpha = 0.55f),
+                                modifier = Modifier.size(if (lit) 44.dp else 38.dp)
+                            )
+                        }
+                    }
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Button(
-                    onClick = onNextCustomer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CovePalette.CoralBerry,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = stringResource(R.string.result_next_customer),
+                        text = stringResource(R.string.result_score, outcome.score.totalScore),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        color = CovePalette.WarmInk.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center
                     )
+
+                    // Payout chip
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = CovePalette.SoftMintContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.result_shells_earned, outcome.totalShellsEarned),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = CovePalette.WarmInk,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    // Bonus badges
+                    if (outcome.score.perfectBonus > 0) {
+                        BonusBadge(stringResource(R.string.result_perfect_bonus, outcome.score.perfectBonus))
+                    }
+                    if (outcome.streakBonusShells > 0) {
+                        BonusBadge(stringResource(R.string.result_streak_bonus, outcome.streakBonusShells))
+                    }
+                    if (outcome.unlockedPostcardId != null) {
+                        val cardName = Catalog.postcardsById[outcome.unlockedPostcardId]?.displayName
+                            ?: outcome.unlockedPostcardId
+                        BonusBadge(
+                            text = stringResource(R.string.result_new_postcard, cardName),
+                            color = CovePalette.SoftBerryContainer
+                        )
+                    } else if (outcome.postcardBonusShells > 0) {
+                        BonusBadge(stringResource(R.string.result_duplicate_bonus, outcome.postcardBonusShells))
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Button(
+                        onClick = onNextCustomer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CovePalette.BerryAccent,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.result_next_customer),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,10 +42,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.happypuppy.sunnyscoopcove.R
 import com.happypuppy.sunnyscoopcove.ui.components.AnimalCustomerSprite
@@ -76,6 +80,7 @@ fun HubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .displayCutoutPadding()
                 .navigationBarsPadding()
         ) {
             Column(
@@ -111,7 +116,7 @@ fun HubScreen(
                     }
 
                     Surface(
-                        modifier = Modifier.semantics { contentDescription = shellsCd },
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = shellsCd },
                         shape = CircleShape,
                         color = CovePalette.CounterCream.copy(alpha = 0.94f),
                         shadowElevation = 3.dp
@@ -185,7 +190,8 @@ fun HubScreen(
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = CovePalette.WarmInk,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { heading() }
                             )
                             Text(
                                 text = stringResource(R.string.hub_subtitle),
@@ -201,7 +207,7 @@ fun HubScreen(
                                     .heightIn(min = 56.dp),
                                 shape = RoundedCornerShape(22.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = CovePalette.CoralBerry,
+                                    containerColor = CovePalette.BerryAccent,
                                     contentColor = Color.White
                                 )
                             ) {
@@ -271,7 +277,9 @@ fun HubScreen(
                                         Text(
                                             text = stringResource(R.string.hub_shop_button),
                                             fontWeight = FontWeight.SemiBold,
-                                            textAlign = TextAlign.Center
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     FilledTonalButton(
@@ -294,7 +302,9 @@ fun HubScreen(
                                         Text(
                                             text = stringResource(R.string.hub_postcards_button),
                                             fontWeight = FontWeight.SemiBold,
-                                            textAlign = TextAlign.Center
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }

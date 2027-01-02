@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.happypuppy.sunnyscoopcove.audio.CoveAudioManager
+import com.happypuppy.sunnyscoopcove.audio.CoveOutcomeAudio
 import com.happypuppy.sunnyscoopcove.audio.CoveSfx
 import com.happypuppy.sunnyscoopcove.data.DataStoreSaveRepository
 import com.happypuppy.sunnyscoopcove.domain.Catalog
@@ -122,6 +123,7 @@ class MainActivity : ComponentActivity() {
                         }
                         ScreenRoute.PARLOR -> {
                             if (uiState.servedOutcome != null) {
+                                audioManager.stopVoice()
                                 gameViewModel.nextCustomer()
                             } else {
                                 gameViewModel.returnToHub()
@@ -163,17 +165,16 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(uiState.servedOutcome) {
                     val outcome = uiState.servedOutcome ?: return@LaunchedEffect
-                    delay(180)
+                    delay(CoveOutcomeAudio.STAR_POP_DELAY_MS)
                     audioManager.play(
                         CoveSfx.STAR_POP,
-                        rate = when (outcome.score.stars) {
-                            3 -> 1.05f
-                            2 -> 0.96f
-                            else -> 0.88f
-                        }
+                        rate = CoveOutcomeAudio.starPopRateForStars(outcome.score.stars)
                     )
+                    delay(CoveOutcomeAudio.VOICE_AFTER_STAR_POP_DELAY_MS)
+                    val voiceSfx = CoveOutcomeAudio.voiceSfxForStars(outcome.score.stars)
+                    audioManager.play(voiceSfx)
                     if (outcome.unlockedPostcardId != null) {
-                        delay(320)
+                        delay(CoveOutcomeAudio.unlockDelayAfterVoiceMs(voiceSfx))
                         audioManager.play(CoveSfx.UNLOCK)
                     }
                 }
@@ -264,6 +265,7 @@ class MainActivity : ComponentActivity() {
                                 gameViewModel.serveOrCelebrate()
                             },
                             onNextCustomer = {
+                                audioManager.stopVoice()
                                 audioManager.play(CoveSfx.TAP, haptic = true)
                                 gameViewModel.nextCustomer()
                             },

@@ -11,7 +11,7 @@ import android.os.VibratorManager
 import com.happypuppy.sunnyscoopcove.R
 import java.util.concurrent.ConcurrentHashMap
 
-enum class CoveSfx {
+enum class CoveSfx(val isVoice: Boolean = false) {
     TAP,
     SCOOP,
     DRIZZLE,
@@ -20,7 +20,38 @@ enum class CoveSfx {
     UNDO,
     SERVE_BELL,
     STAR_POP,
-    UNLOCK
+    UNLOCK,
+    VOICE_DELICIOUS(isVoice = true),
+    VOICE_YUMMY_TREAT(isVoice = true),
+    VOICE_THANKS_FRIEND(isVoice = true)
+}
+
+internal object CoveOutcomeAudio {
+    const val STAR_POP_DELAY_MS = 180L
+    const val VOICE_AFTER_STAR_POP_DELAY_MS = 300L
+    const val UNLOCK_BREATH_MS = 100L
+
+    fun voiceSfxForStars(stars: Int): CoveSfx = when {
+        stars >= 3 -> CoveSfx.VOICE_DELICIOUS
+        stars == 2 -> CoveSfx.VOICE_YUMMY_TREAT
+        else -> CoveSfx.VOICE_THANKS_FRIEND
+    }
+
+    fun starPopRateForStars(stars: Int): Float = when {
+        stars >= 3 -> 1.05f
+        stars == 2 -> 0.96f
+        else -> 0.88f
+    }
+
+    fun voiceDurationMs(sfx: CoveSfx): Long = when (sfx) {
+        CoveSfx.VOICE_DELICIOUS -> 1076L
+        CoveSfx.VOICE_YUMMY_TREAT -> 560L
+        CoveSfx.VOICE_THANKS_FRIEND -> 857L
+        else -> 0L
+    }
+
+    fun unlockDelayAfterVoiceMs(voiceSfx: CoveSfx): Long =
+        voiceDurationMs(voiceSfx) + UNLOCK_BREATH_MS
 }
 
 internal enum class MusicFocusState {
@@ -100,6 +131,8 @@ class CoveAudioManager(private val context: Context) {
     private var isBgmPrepared = false
     private var isBgmPreparing = false
     private var isReleased = false
+    @Volatile
+    private var activeVoiceStreamId: Int? = null
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
@@ -152,10 +185,16 @@ class CoveAudioManager(private val context: Context) {
         soundIds[CoveSfx.SERVE_BELL] = soundPool.load(context, R.raw.sfx_serve_bell, 1)
         soundIds[CoveSfx.STAR_POP] = soundPool.load(context, R.raw.sfx_star_pop, 1)
         soundIds[CoveSfx.UNLOCK] = soundPool.load(context, R.raw.sfx_unlock, 1)
+        soundIds[CoveSfx.VOICE_DELICIOUS] = soundPool.load(context, R.raw.sfx_voice_delicious, 1)
+        soundIds[CoveSfx.VOICE_YUMMY_TREAT] = soundPool.load(context, R.raw.sfx_voice_yummy_treat, 1)
+        soundIds[CoveSfx.VOICE_THANKS_FRIEND] = soundPool.load(context, R.raw.sfx_voice_thanks_friend, 1)
     }
 
     fun applySettings(music: Boolean, sfx: Boolean, haptics: Boolean) {
         musicState.applySettings(music)
+        if (!sfx && sfxEnabled) {
+            stopVoice()
+        }
         sfxEnabled = sfx
         hapticsEnabled = haptics
         updateMusicPlayback()
@@ -168,6 +207,7 @@ class CoveAudioManager(private val context: Context) {
 
     fun onPause() {
         musicState.setResumed(false)
+        stopVoice()
         abandonAudioFocus()
         runCatching {
             if (isBgmPrepared && bgmPlayer?.isPlaying == true) {
@@ -176,12 +216,27 @@ class CoveAudioManager(private val context: Context) {
         }
     }
 
+    fun stopVoice() {
+        val streamId = activeVoiceStreamId ?: return
+        activeVoiceStreamId = null
+        if (!isReleased) {
+            runCatching { soundPool.stop(streamId) }
+        }
+    }
+
     fun play(sfx: CoveSfx, rate: Float = 1f, haptic: Boolean = false) {
         if (isReleased) return
         if (sfxEnabled) {
             soundIds[sfx]?.let { id ->
                 if (id in loadedSoundIds) {
-                    soundPool.play(id, 1f, 1f, 1, 0, rate.coerceIn(0.5f, 2f))
+                    if (sfx.isVoice) {
+                        stopVoice()
+                    }
+                    val priority = if (sfx.isVoice) 2 else 1
+                    val streamId = soundPool.play(id, 1f, 1f, priority, 0, rate.coerceIn(0.5f, 2f))
+                    if (sfx.isVoice && streamId != 0) {
+                        activeVoiceStreamId = streamId
+                    }
                 }
             }
         }
@@ -288,6 +343,7 @@ class CoveAudioManager(private val context: Context) {
     }
 
     fun release() {
+        stopVoice()
         isReleased = true
         abandonAudioFocus()
         val player = bgmPlayer

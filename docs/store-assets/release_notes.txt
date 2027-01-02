@@ -1,7 +1,4 @@
-Welcome to Sunny Scoop Cove 1.0.0!
-- Build custom sundaes with 4 tactile steps: cups, scoops, syrup drizzle, and extras
-- Play timed picture-first Orders or relax in untimed Free Play mode
-- Serve 8 cute seaside animal friends and stamp all 8 postcards
-- Unlock flavors, toppings, awnings, and decor in the Cove Shop
-- Settings and About Us screens with parental gate on external links
+Sunny Scoop Cove 1.0.6
+- New cute, offline chipmunk voice clips celebrate every served order ("Delicious!", "Yummy treat!", "Thanks, friend!")
+- Adaptive launcher and monochrome icon polish for crisp themed display
 - 100% offline, zero ads, zero purchases, zero accounts
